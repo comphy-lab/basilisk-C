@@ -63,7 +63,7 @@ error: implicit declaration of function 'madvise'
 
 Optional, aesthetic/convenience patch: adds `bview --local` / `bview --local=PORT` so the URL printed by `bview` (and the `display.html` redirect) points at a locally-served JavaScript client (e.g., `bview-local-client`).
 
-You can use `bview-local-client` **without** this patch by manually swapping the base URL host and keeping the `?ws://...` query string printed by `bview`.
+You can use `bview-local-client` **without** this patch: take the port from the URL `bview` prints and open the local client with `?ws://localhost:PORT` (see `Tips.md`).
 
 **What it adds:**
 - `--local` flag: Uses `localhost:8000` for the JavaScript client
@@ -84,6 +84,18 @@ bview3D --local=3000 dump
 **Note:** The `--local` flag only changes where the JavaScript client is served from. The WebSocket connection always connects back to your local bview process.
 `--local` hardcodes `localhost`; for viewing from another machine, use the manual URL approach and replace the base URL host with the correct IP/hostname.
 
+**Upstream change (refreshed 2026-11-30):** upstream Basilisk replaced its
+three.js client with gview on 2026-10-21. Stock `bview` now prints
+`https://basilisk.fr/gview?localhost%20PORT` and takes `--debug` rather than
+`-debug`. Without `--local` the patched binary prints exactly that. With
+`--local` it still prints `<local client>?ws://localhost:PORT`. An unrecognised
+`--local*` argument is now rejected instead of being ignored. With a
+single-port `DISPLAY_RANGE`, the patched tree now records the bound port.
+The printed URL and the `display.html` rewrite therefore use the real port
+instead of 0; this also applies to stock binaries in that non-default
+configuration. The patch has not
+been tested against a browser client running the new protocol.
+
 **Packaging note:** Our GitHub Release tarballs intentionally exclude this patch. To enable it during installation, pass `--local-bview` to the installer (including ref-locked installs where `--ref` is optional: omit for latest, provide to pin).
 
 ---
@@ -97,7 +109,9 @@ bview3D --local=3000 dump
 
 Adds two new binaries, `bview-comphy2D` and `bview-comphy3D`, built from the
 same `src/bview.c` with `-DCOMPHY_BVIEW`. The stock `bview2D`, `bview3D` and
-`bview2Dm` are left completely unchanged, including their default URL.
+`bview2Dm` keep upstream behaviour, including their default URL. The one
+exception is a non-default single-port `DISPLAY_RANGE`, where they now report
+the bound port instead of 0.
 
 **What it changes, in the new binaries only:**
 
@@ -169,6 +183,15 @@ alongside it, so nothing else linking against wsServer is affected.
 be rebuilt. A full `make` handles this; patching a tree with a prebuilt
 `libws.a` and rebuilding only the bview targets produces an
 `undefined reference to ws_socket_open_on` link error.
+
+**Upstream change (refreshed 2026-11-30):** the stock binaries follow upstream's
+gview client and URL format (see local-bview above). `bview-comphy2D` and
+`bview-comphy3D` keep the contract described here: they bind loopback, take
+`BVIEW_*` overrides and print `?ws://` URLs. With a single-port
+`DISPLAY_RANGE`, the patched tree now records the bound port. The printed URL
+and `{port}` therefore show the real port instead of 0. In a patched tree this
+also applies to the stock binaries, but only in that non-default configuration. The patch has not been tested
+against a browser client running the new protocol.
 
 **Packaging note:** Our GitHub Release tarballs intentionally exclude this patch. To enable it during installation, pass `--comphy-bview` to the installer. It cannot be combined with `--local-bview`; the installer refuses both, since the two patches rewrite the same regions of `src/display.h`.
 

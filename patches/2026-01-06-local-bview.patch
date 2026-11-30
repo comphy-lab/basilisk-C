@@ -4,8 +4,9 @@
 # Description: Optional convenience: bview --local prints localhost client URL
 #
 # By default, bview prints a URL which uses the remote JavaScript client
-# (served from basilisk.ida.upmc.fr). You can still use a local client without
-# this patch by replacing the base URL and keeping the '?ws://...' query.
+# (basilisk.fr/gview since upstream's 2026-10-21 update; basilisk.ida.upmc.fr
+# before). You can still use a local client without this patch by opening it
+# with '?ws://localhost:PORT' for the port bview prints.
 #
 # This patch adds an optional runtime override (display_set_js_base) and a
 # --local/--local=PORT flag so the printed URL (and display.html redirect)
@@ -22,31 +23,22 @@
 #       Enable via installer flag: --local-bview
 #
 # Related: https://github.com/comphy-lab/bview-local-client
+# Refreshed 2026-11-30 for upstream's gview display server (darcs, 2026-10-21):
+# bview now accepts --debug (not -debug), and the stock URL format is
+# "<gview>?localhost%20PORT". Without --local the printed URL is unchanged from
+# upstream; with --local it is "<local client>?ws://localhost:PORT" (the
+# pre-refresh patch advertised the resolved hostname instead of localhost).
+# An unrecognised --local* argument is now rejected instead of ignored.
+# A single-port DISPLAY_RANGE now records the bound port, so the printed URL
+# and the display.html rewrite no longer use port 0.
+#
 # Platform: All
 # Files: src/bview.c, src/display.h
 #
 diff -rN -u old-basilisk/src/bview.c new-basilisk/src/bview.c
---- old-basilisk/src/bview.c	2026-01-13 01:38:22
-+++ new-basilisk/src/bview.c	2026-01-13 01:39:04
-@@ -2,7 +2,7 @@
- # Basilisk View "dump files" server
- 
- This can be used to interactively display [dump files](output.h#dump)
--using the [javascript interface](jview/README). 
-+using the [javascript interface](jview/README).
- 
- Typical usage is:
- 
-@@ -11,7 +11,7 @@
- ~~~
- 
- (note that the appropriate 2D/3D version must be chosen). The
--connection URL for the client will then be displayed. 
-+connection URL for the client will then be displayed.
- 
- The `-d` or `-debug` option can be used to follow the server
- activity. */
-@@ -20,22 +20,75 @@
+--- old-basilisk/src/bview.c	2026-11-30 20:13:31.595303263 +0000
++++ new-basilisk/src/bview.c	2026-11-30 20:14:00.435835735 +0000
+@@ -20,23 +20,76 @@
  #define DISPLAY_NO_CONTROLS
  #include "display.h"
  
@@ -58,7 +50,7 @@ diff -rN -u old-basilisk/src/bview.c new-basilisk/src/bview.c
 +  fprintf (stderr,
 +	   "Usage: %s [OPTIONS] [DUMP_FILE]\n\n"
 +	   "Options:\n"
-+	   "  -d, -debug       Enable debug output\n"
++	   "  -d, --debug      Enable debug output\n"
 +	   "  --local          Use localhost:8000 for the JavaScript client HTTP server\n"
 +	   "  --local=PORT     Use localhost:PORT for the JavaScript client (does not affect websocket)\n\n"
 +	   "If DUMP_FILE is not specified, defaults to 'dump'.\n",
@@ -81,7 +73,7 @@ diff -rN -u old-basilisk/src/bview.c new-basilisk/src/bview.c
 +      return -1;
 +    return (int) port;
 +  }
-+  return 0;
++  return -1;
 +}
 +
  int main (int argc, char * argv[])
@@ -93,12 +85,12 @@ diff -rN -u old-basilisk/src/bview.c new-basilisk/src/bview.c
 +
 +  argc--; argv++;
    for (char * arg = *argv; argc; argc--, arg = *++argv) {
-     if (!strcmp (arg, "-debug") || !strcmp (arg, "-d"))
+     if (!strcmp (arg, "--debug") || !strcmp (arg, "-d"))
        Display.debug = true;
 +    else if (strncmp (arg, "--local", 7) == 0) {
 +      int port = parse_local_arg (arg);
 +      if (port < 0) {
-+        fprintf (stderr, "%s: invalid port in '%s'\n", progname, arg);
++        fprintf (stderr, "%s: invalid option '%s'\n", progname, arg);
 +        usage (progname);
 +      }
 +      local_port = port;
@@ -115,21 +107,22 @@ diff -rN -u old-basilisk/src/bview.c new-basilisk/src/bview.c
    }
    restriction (all);
    fields_stats();
-+
+ 
 +  if (local_port > 0) {
 +    static char local_url[128];
 +    snprintf (local_url, sizeof(local_url),
 +              "http://localhost:%d/three.js/editor/index.html", local_port);
 +    display_set_js_base (local_url);
 +  }
- 
++
    fputc ('\n', stderr);
    display_url (stderr);
+   fputc ('\n', stderr);
 diff -rN -u old-basilisk/src/display.h new-basilisk/src/display.h
---- old-basilisk/src/display.h	2026-01-13 01:38:22
-+++ new-basilisk/src/display.h	2026-01-13 01:39:41
-@@ -69,6 +69,9 @@
- # define DISPLAY_JS "http://basilisk.ida.upmc.fr/three.js/editor/index.html"
+--- old-basilisk/src/display.h	2026-11-30 20:13:31.602854489 +0000
++++ new-basilisk/src/display.h	2026-11-30 20:43:06.286028072 +0000
+@@ -87,6 +87,9 @@
+ # pragma autolink -L$BASILISK/wsServer -lws
  #endif
  
 +// Runtime override for the JavaScript client base URL
@@ -138,16 +131,18 @@ diff -rN -u old-basilisk/src/display.h new-basilisk/src/display.h
  #ifndef DISPLAY_HOST
  # define DISPLAY_HOST "localhost"
  #endif
-@@ -702,8 +705,32 @@
+@@ -780,10 +783,36 @@
      fprintf (stderr,
  	     "src/display.h:%d: warning: gethostbyname(\"%s\") returned NULL\n",
  	     LINENO, hostname);
--  fprintf (fp, DISPLAY_JS "?ws://%s:%d", h ? h->h_name : "127.0.0.1",
-+  const char * js_base = display_js_base ? display_js_base : DISPLAY_JS;
-+  fprintf (fp, "%s?ws://%s:%d", js_base, h ? h->h_name : "127.0.0.1",
- 	   Display.port);
-+}
-+
+-  if (strcmp (DISPLAY_JS, ""))
++  if (display_js_base)
++    // locally-served three.js client (bview --local): ?ws://host:port
++    fprintf (fp, "%s?ws://%s:%d", display_js_base, "localhost", Display.port);
++  else if (strcmp (DISPLAY_JS, ""))
+     fprintf (fp, DISPLAY_JS "?%s%%20%d", /*h ? h->h_name :*/ "localhost", Display.port);
+ }
+ 
 +/**
 + * Set a custom JavaScript client base URL at runtime.
 + * This overrides the default DISPLAY_JS macro value.
@@ -169,6 +164,17 @@ diff -rN -u old-basilisk/src/display.h new-basilisk/src/display.h
 +               "display.html was not updated\n");
 +    }
 +  }
- }
- 
++}
++
  int display_usage = 20; // use 20% of runtime, maximum
+ 
+ #ifdef DISPLAY
+@@ -829,7 +858,7 @@
+   if (pid() == 0) {
+     const char * port = DISPLAY_RANGE;
+     if (!strchr (port, ':'))
+-      Display.sock = ws_socket_open (atoi (port));
++      Display.sock = ws_socket_open (Display.port = atoi (port));
+     else {
+       char * s = strdup (port);
+       char * s1 = strchr (s, ':');

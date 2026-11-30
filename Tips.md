@@ -313,7 +313,7 @@ These templates help us gather all the necessary information to diagnose and fix
 
 ## Using bview with a Local Client
 
-By default, `bview2D`/`bview3D` prints a URL which uses the remote JavaScript client (served from `basilisk.ida.upmc.fr`). For offline use or faster loading, you can serve the client locally using [bview-local-client](https://github.com/comphy-lab/bview-local-client).
+By default, `bview2D`/`bview3D` prints a URL for the remote client. Since upstream's 2026-10-21 update, that client is gview (`https://basilisk.fr/gview?localhost%20PORT`); earlier sources print the three.js client at `basilisk.ida.upmc.fr`. For offline use or faster loading, you can serve the client locally using [bview-local-client](https://github.com/comphy-lab/bview-local-client).
 
 ### Setup
 
@@ -326,16 +326,20 @@ By default, `bview2D`/`bview3D` prints a URL which uses the remote JavaScript cl
 
 ### Option A: No Basilisk patch (manual URL)
 
-This works with upstream Basilisk as-is: run `bview` normally, then use the local client URL and keep the `?ws://...` part from the printed output.
+This works with upstream Basilisk as-is: run `bview` normally, read the port from the printed URL, and open the local client with a `?ws://HOST:PORT` query.
 
 ```shell
 bview2D dump
-# Example output:
+# Example output on sources from 2026-10-21 onwards (gview):
+#   https://basilisk.fr/gview?localhost%207101
+# Example output on older sources:
 #   http://basilisk.ida.upmc.fr/three.js/editor/index.html?ws://your-hostname:7101
 
-# Open the local client and append the websocket query:
-#   http://localhost:8000/three.js/editor/index.html?ws://your-hostname:7101
+# Open the local client with the websocket address of that port:
+#   http://localhost:8000/three.js/editor/index.html?ws://localhost:7101
 ```
+
+Compatibility of the three.js client with the gview-era server protocol has not been verified.
 
 ### Option B: Optional convenience patch (prints localhost URL)
 

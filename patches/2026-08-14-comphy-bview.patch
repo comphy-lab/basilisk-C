@@ -6,7 +6,7 @@
 #
 # Upstream bview serves two purposes that are hard to separate: it is the
 # visualisation server, and it advertises where the javascript client lives.
-# The client URL is fixed at compile time (basilisk.ida.upmc.fr), and the
+# The client URL is fixed at compile time (basilisk.fr/gview), and the
 # server binds every interface with no way to change it -- src/display.h
 # defines DISPLAY_HOST and then never uses it, while wsServer hardcodes
 # INADDR_ANY.
@@ -32,8 +32,9 @@
 #     address never has to be compiled in. {port} in BVIEW_WS_TEMPLATE expands
 #     to the port actually bound.
 #
-# bview2D, bview3D and bview2Dm are unchanged in behaviour and still print the
-# upstream URL. ws_socket_open() keeps its signature and its all-interfaces
+# bview2D, bview3D and bview2Dm keep upstream behaviour and still print the
+# upstream URL (one exception: with a non-default single-port DISPLAY_RANGE
+# they now report the bound port instead of 0). ws_socket_open() keeps its signature and its all-interfaces
 # behaviour; the new ws_socket_open_on() takes an explicit bind address.
 #
 # To listen on every interface instead, set BVIEW_BIND_HOST at runtime:
@@ -53,18 +54,24 @@
 #       Enable via installer flag: --comphy-bview
 #
 # Related: https://github.com/comphy-lab/bview-local-client
+# Refreshed 2026-11-30 for upstream's gview display server (darcs, 2026-10-21).
+# The stock binaries keep upstream's new URL format and default client
+# (https://basilisk.fr/gview); the comphy binaries keep the contract above.
+# A single-port DISPLAY_RANGE now records the bound port, so {port} and the
+# printed URL no longer report 0 in that configuration.
+#
 # Platform: All
 # Files: src/display.h, src/Makefile, src/wsServer/src/ws.c,
 #        src/wsServer/include/ws.h
 #
 diff -rN -u old-basilisk/src/display.h new-basilisk/src/display.h
---- old-basilisk/src/display.h	2026-08-14 16:46:22.228922798 +0100
-+++ new-basilisk/src/display.h	2026-08-14 18:35:03.663464311 +0100
-@@ -66,11 +66,69 @@
- */
+--- old-basilisk/src/display.h	2026-11-30 20:13:31.650208661 +0000
++++ new-basilisk/src/display.h	2026-11-30 20:42:43.204756650 +0000
+@@ -83,12 +83,70 @@
+ overwrite existing commands. */
  
  #ifndef DISPLAY_JS
--# define DISPLAY_JS "http://basilisk.ida.upmc.fr/three.js/editor/index.html"
+-# define DISPLAY_JS "https://basilisk.fr/gview"
 +# ifdef COMPHY_BVIEW
 +/**
 +The comphy-lab build defaults to a locally-served client rather than the
@@ -78,8 +85,9 @@ diff -rN -u old-basilisk/src/display.h new-basilisk/src/display.h
 +*/
 +#  define DISPLAY_JS "http://localhost:8000/three.js/editor/index.html"
 +# else
-+#  define DISPLAY_JS "http://basilisk.ida.upmc.fr/three.js/editor/index.html"
++#  define DISPLAY_JS "https://basilisk.fr/gview"
 +# endif
+ # pragma autolink -L$BASILISK/wsServer -lws
  #endif
  
  #ifndef DISPLAY_HOST
@@ -132,7 +140,7 @@ diff -rN -u old-basilisk/src/display.h new-basilisk/src/display.h
  #endif
  
  #ifndef DISPLAY_RANGE
-@@ -692,8 +750,44 @@
+@@ -770,8 +828,44 @@
    return nmsg;
  }
  
@@ -177,21 +185,21 @@ diff -rN -u old-basilisk/src/display.h new-basilisk/src/display.h
    char hostname[1024];
    hostname[1023] = '\0';
    gethostname (hostname, 1023);
-@@ -704,6 +798,8 @@
+@@ -782,6 +876,8 @@
  	     LINENO, hostname);
-   fprintf (fp, DISPLAY_JS "?ws://%s:%d", h ? h->h_name : "127.0.0.1",
- 	   Display.port);
+   if (strcmp (DISPLAY_JS, ""))
+     fprintf (fp, DISPLAY_JS "?%s%%20%d", /*h ? h->h_name :*/ "localhost", Display.port);
 +
 +#endif
  }
  
  int display_usage = 20; // use 20% of runtime, maximum
-@@ -746,14 +842,14 @@
+@@ -829,14 +925,14 @@
    if (pid() == 0) {
      const char * port = DISPLAY_RANGE;
      if (!strchr (port, ':'))
 -      Display.sock = ws_socket_open (atoi (port));
-+      Display.sock = display_socket_open (atoi (port));
++      Display.sock = display_socket_open (Display.port = atoi (port));
      else {
        char * s = strdup (port);
        char * s1 = strchr (s, ':');
@@ -204,8 +212,8 @@ diff -rN -u old-basilisk/src/display.h new-basilisk/src/display.h
  	Display.port++;
        free (s);
 diff -rN -u old-basilisk/src/Makefile new-basilisk/src/Makefile
---- old-basilisk/src/Makefile	2026-08-14 16:46:22.231123931 +0100
-+++ new-basilisk/src/Makefile	2026-08-14 16:48:05.562031002 +0100
+--- old-basilisk/src/Makefile	2026-11-30 20:13:31.659143020 +0000
++++ new-basilisk/src/Makefile	2026-11-30 20:42:43.204548562 +0000
 @@ -11,7 +11,8 @@
  
  .PHONY: subdirs $(SUBDIRS) $(TOPTARGETS)
@@ -214,28 +222,28 @@ diff -rN -u old-basilisk/src/Makefile new-basilisk/src/Makefile
 +all: subdirs qcc literatec bview2D bview3D bview2Dm \
 +	bview-comphy2D bview-comphy3D
  	@chmod +x ppm2mpeg ppm2mp4 ppm2ogv ppm2gif runtest page2html
- 	@test -f xyz2kdt || ln -s kdt/xyz2kdt
- 	@test -f kdtquery || ln -s kdt/kdtquery
-@@ -63,6 +64,16 @@
- bview2Dm: bview.c
+ 	@test -f xyz2kdt || ln -s -f kdt/xyz2kdt
+ 	@test -f kdtquery || ln -s -f kdt/kdtquery
+@@ -65,6 +66,16 @@
+ bview2Dm: bview.c display.h view.h draw.h utils.h draw_get.h
  	./qcc $(CFLAGS) -autolink -grid=multigrid bview.c -o bview2Dm -lfb_tiny -lm
  
 +# comphy-lab variants. Same source, built with -DCOMPHY_BVIEW so they bind
 +# DISPLAY_HOST (loopback by default) and take their client and websocket
 +# URLs from BVIEW_CLIENT_URL and BVIEW_WS_TEMPLATE. The stock bview2D,
 +# bview3D and bview2Dm above are untouched.
-+bview-comphy2D: bview.c
++bview-comphy2D: bview.c display.h view.h draw.h utils.h draw_get.h
 +	./qcc $(CFLAGS) -DCOMPHY_BVIEW -autolink bview.c -o bview-comphy2D -lfb_tiny -lm
 +
-+bview-comphy3D: bview.c
++bview-comphy3D: bview.c display.h view.h draw.h utils.h draw_get.h
 +	./qcc $(CFLAGS) -DCOMPHY_BVIEW -autolink -grid=octree bview.c -o bview-comphy3D -lfb_tiny -lm
 +
  alltags:
  	cd navier-stokes && $(MAKE) tags
  	cd layered && $(MAKE) tags
 diff -rN -u old-basilisk/src/wsServer/include/ws.h new-basilisk/src/wsServer/include/ws.h
---- old-basilisk/src/wsServer/include/ws.h	2026-08-14 16:46:22.235474768 +0100
-+++ new-basilisk/src/wsServer/include/ws.h	2026-08-14 16:46:59.730285260 +0100
+--- old-basilisk/src/wsServer/include/ws.h	2026-11-30 20:13:31.675678201 +0000
++++ new-basilisk/src/wsServer/include/ws.h	2026-11-30 20:13:31.678887003 +0000
 @@ -225,6 +225,7 @@
  
  	/* Forward declarations. */
@@ -245,8 +253,8 @@ diff -rN -u old-basilisk/src/wsServer/include/ws.h new-basilisk/src/wsServer/inc
  	extern int get_handshake_response(char *hsrequest, char **hsresponse);
  	extern char *ws_getaddress(int fd);
 diff -rN -u old-basilisk/src/wsServer/src/ws.c new-basilisk/src/wsServer/src/ws.c
---- old-basilisk/src/wsServer/src/ws.c	2026-08-14 16:46:22.233294287 +0100
-+++ new-basilisk/src/wsServer/src/ws.c	2026-08-14 16:46:59.730619912 +0100
+--- old-basilisk/src/wsServer/src/ws.c	2026-11-30 20:13:31.667659951 +0000
++++ new-basilisk/src/wsServer/src/ws.c	2026-11-30 20:13:31.679076713 +0000
 @@ -1231,7 +1231,7 @@
   *
   * @return the socket.
