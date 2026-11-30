@@ -1,0 +1,89 @@
+name: Installer fresh install
+
+# Runs the ref-locked installers end to end from a fresh clone, both from the
+# full checkout and as a lone downloaded file (how the docs generators and
+# `curl -O` users run them), for every release ref still pinned downstream.
+
+on:
+  pull_request:
+    paths:
+      - 'reset_install_basilisk*.sh'
+      - 'scripts/comphy-patch-contract.sh'
+      - 'patches/**'
+      - 'tests/installer-fresh-install.sh'
+      - 'tests/test-comphy-patch-contract.sh'
+      - '.github/workflows/installer-fresh-install.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'reset_install_basilisk*.sh'
+      - 'scripts/comphy-patch-contract.sh'
+      - 'patches/**'
+      - 'tests/installer-fresh-install.sh'
+      - 'tests/test-comphy-patch-contract.sh'
+      - '.github/workflows/installer-fresh-install.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installer-fresh-install-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fresh clone
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            patches
+            tests
+            .github
+
+      - name: Install zsh (reset_install_basilisk-darcs.sh is a zsh script)
+        run: sudo apt-get update && sudo apt-get install -y zsh
+
+      - name: Patch contract, embedded fallback and shell syntax
+        run: |
+          bash tests/test-comphy-patch-contract.sh
+          for script in reset_install_basilisk*.sh tests/installer-fresh-install.sh; do
+            interpreter="$(head -n 1 "$script" | sed -n 's|^#!\(/usr/bin/env \)\{0,1\}\(/bin/\)\{0,1\}||p')"
+            "${interpreter:-bash}" -n "$script"
+          done
+
+  install:
+    needs: contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [v2026-01-13, v2026-05-21, v2026-08-30]
+        installer: [ref-locked, unified-mode4]
+        layout: [checkout, standalone]
+    steps:
+      - name: Fresh clone
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            patches
+            tests
+
+      - name: Install prerequisites
+        run: sudo apt-get update && sudo apt-get install -y gawk
+
+      - name: Run installer
+        env:
+          REF: ${{ matrix.ref }}
+          INSTALLER: ${{ matrix.installer }}
+          LAYOUT: ${{ matrix.layout }}
+        run: bash tests/installer-fresh-install.sh "$INSTALLER" "$REF" "$LAYOUT"
