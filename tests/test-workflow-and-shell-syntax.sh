@@ -83,6 +83,7 @@ scripts=(
   "$ROOT/tests/test-sync-darcs-mirrors.sh"
   "$ROOT/tests/test-workflow-and-shell-syntax.sh"
   "$ROOT/tests/run.sh"
+  "$ROOT/tests/installer-fresh-install.sh"
 )
 for script in "${scripts[@]}"; do
   bash -n "$script"

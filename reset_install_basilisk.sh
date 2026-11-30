@@ -35,6 +35,67 @@ if [[ -f "$SCRIPT_DIR/scripts/comphy-patch-contract.sh" ]]; then
     # shellcheck source=scripts/comphy-patch-contract.sh
     . "$SCRIPT_DIR/scripts/comphy-patch-contract.sh"
 fi
+# A standalone download (curl -O, or the docs generators) has no scripts/
+# directory. Fall back to an embedded copy of the shared contract so the
+# installer stays self-contained; tests/test-comphy-patch-contract.sh keeps
+# the copy byte-identical to the shared file.
+if ! type comphy_patch_skip_reason >/dev/null 2>&1; then
+# >>> embedded comphy-patch-contract (generated; must match scripts/comphy-patch-contract.sh)
+comphy_require_exclusive_bview_flags() {
+  local apply_local="${1:-false}"
+  local apply_comphy="${2:-false}"
+  if [[ "$apply_local" == "true" && "$apply_comphy" == "true" ]]; then
+    printf '%s\n' "Error: --local-bview and --comphy-bview are mutually exclusive." >&2
+    printf '%s\n' "       --comphy-bview supersedes --local-bview; use one or the other." >&2
+    return 1
+  fi
+  return 0
+}
+
+comphy_is_optional_bview_patch() {
+  local patch_name="$1"
+  [[ "$patch_name" == *"-local-bview.patch" || "$patch_name" == *"-comphy-bview.patch" ]]
+}
+
+# Print a skip reason on stdout and return 0 when the patch must not be
+# applied/packaged for the requested flags. Return 1 when the patch should
+# be applied.
+comphy_patch_skip_reason() {
+  local patch_name="$1"
+  local apply_local="${2:-false}"
+  local apply_comphy="${3:-false}"
+
+  if [[ "$patch_name" == *"-local-bview.patch" && "$apply_local" != "true" ]]; then
+    printf '%s\n' "use --local-bview to apply"
+    return 0
+  fi
+  if [[ "$patch_name" == *"-comphy-bview.patch" && "$apply_comphy" != "true" ]]; then
+    printf '%s\n' "use --comphy-bview to apply"
+    return 0
+  fi
+  if [[ "$patch_name" == *"-macos-"* && "${OSTYPE:-}" != darwin* ]]; then
+    printf '%s\n' "macOS-specific patch"
+    return 0
+  fi
+  return 1
+}
+
+# Return 0 when a release tarball for platform (mac|linux) should include
+# this patch file. Optional bview patches are never packaged.
+comphy_release_include_patch() {
+  local platform="$1"
+  local patch_name="$2"
+
+  if [[ "$patch_name" == *"-local-bview.patch" || "$patch_name" == *"-comphy-bview.patch" ]]; then
+    return 1
+  fi
+  if [[ "$platform" == "linux" && "$patch_name" == *"-macos-"* ]]; then
+    return 1
+  fi
+  return 0
+}
+# <<< embedded comphy-patch-contract
+fi
 
 for arg in "$@"; do
     case "$arg" in
@@ -66,12 +127,6 @@ if type comphy_require_exclusive_bview_flags >/dev/null 2>&1; then
 elif [[ "$LOCAL_BVIEW" == true && "$COMPHY_BVIEW" == true ]]; then
     echo "Error: --local-bview and --comphy-bview are mutually exclusive." >&2
     echo "       --comphy-bview supersedes --local-bview; use one or the other." >&2
-    exit 1
-fi
-
-if [[ "$SHOW_HELP" != true ]] && ! type comphy_patch_skip_reason >/dev/null 2>&1; then
-    echo "Error: missing $SCRIPT_DIR/scripts/comphy-patch-contract.sh" >&2
-    echo "       Run this script from a full checkout of the repository." >&2
     exit 1
 fi
 
@@ -369,7 +424,12 @@ write_lock_stamp() {
     local applied_patches=()
     local skipped_patches=()
 
-    patch_files=($(ls "$patches_dir"/*.patch 2>/dev/null | sort))
+    patch_files=()
+    if [[ -d "$patches_dir" ]]; then
+        while IFS= read -r patch_file; do
+            patch_files+=("$patch_file")
+        done < <(find -L "$patches_dir" -maxdepth 1 -name '*.patch' ! -name '.*' \( -type f -o -type l \) | sort)
+    fi
     for patch_file in "${patch_files[@]}"; do
         local patch_name skip_reason
         patch_name=$(basename "$patch_file")
@@ -407,7 +467,12 @@ apply_patches_from_dir() {
     fi
 
     local patch_files
-    patch_files=($(ls "$patches_dir"/*.patch 2>/dev/null | sort))
+    patch_files=()
+    if [[ -d "$patches_dir" ]]; then
+        while IFS= read -r patch_file; do
+            patch_files+=("$patch_file")
+        done < <(find -L "$patches_dir" -maxdepth 1 -name '*.patch' ! -name '.*' \( -type f -o -type l \) | sort)
+    fi
 
     if [[ ${#patch_files[@]} -eq 0 ]]; then
         print_yellow "Warning: No patches found in $patches_dir"
@@ -460,7 +525,12 @@ apply_patches_github() {
 
         # Get list of patch files sorted by name (YYYY-MM-DD format ensures chronological order)
         local patch_files
-        patch_files=($(ls "$PATCHES_DIR"/*.patch 2>/dev/null | sort))
+        patch_files=()
+        if [[ -d "$PATCHES_DIR" ]]; then
+            while IFS= read -r patch_file; do
+                patch_files+=("$patch_file")
+            done < <(find -L "$PATCHES_DIR" -maxdepth 1 -name '*.patch' ! -name '.*' \( -type f -o -type l \) | sort)
+        fi
 
         if [[ ${#patch_files[@]} -eq 0 ]]; then
             print_yellow "Warning: No patches found in $PATCHES_DIR"
@@ -493,7 +563,15 @@ apply_patches_github() {
 
         # Get list of patch files (sorted by name for chronological order due to YYYY-MM-DD format)
         local PATCH_FILES
-        PATCH_FILES=$(curl -s "$PATCHES_API_URL" | grep -o '"name": "[^"]*\.patch"' | sed 's/"name": "//;s/"//' | sort)
+        # Check the request before parsing: a failed or rate-limited listing would
+        # otherwise parse to "no patches" and the build would go ahead unpatched.
+        if PATCH_LISTING="$(curl -fsSL "$PATCHES_API_URL")"; then
+            PATCH_FILES=$(printf '%s\n' "$PATCH_LISTING" | grep -o '"name": "[^"]*\.patch"' | sed 's/"name": "//;s/"//' | sort)
+        else
+            echo "Error: could not list patches from $PATCHES_API_URL (network, rate limit or bad ref)" >&2
+            PATCH_FILES=""
+            patch_failed=true
+        fi
 
         if [[ -z "$PATCH_FILES" ]]; then
             print_yellow "Warning: No patches found or unable to fetch patch list (check internet connection)"
@@ -756,7 +834,7 @@ setup_environment() {
     fi
 
     {
-        printf 'export BASILISK="%s"\n' "$BASILISK_SRC_DIR"
+        printf 'export BASILISK=%q\n' "$BASILISK_SRC_DIR"
         cat <<'EOF'
 
 if [ ! -d "$BASILISK" ]; then
@@ -869,6 +947,7 @@ if [[ "$HARD_RESET" == true ]] || [[ ! -d "$BASILISK_DIR" ]]; then
             install_basilisk_darcs
             if ! apply_patches_github "$BASILISK_DIR" "$LOCAL_BVIEW" "$COMPHY_BVIEW"; then
                 print_red "Error: Failed to apply patches"
+                rm -rf "$BASILISK_DIR"  # unpatched tree: force a clean reinstall on retry
                 exit 1
             fi
             ;;
@@ -876,6 +955,7 @@ if [[ "$HARD_RESET" == true ]] || [[ ! -d "$BASILISK_DIR" ]]; then
             install_basilisk_wget
             if ! apply_patches_github "$BASILISK_DIR" "$LOCAL_BVIEW" "$COMPHY_BVIEW"; then
                 print_red "Error: Failed to apply patches"
+                rm -rf "$BASILISK_DIR"  # unpatched tree: force a clean reinstall on retry
                 exit 1
             fi
             ;;
@@ -883,6 +963,7 @@ if [[ "$HARD_RESET" == true ]] || [[ ! -d "$BASILISK_DIR" ]]; then
             install_basilisk_git
             if ! apply_patches_github "$BASILISK_DIR" "$LOCAL_BVIEW" "$COMPHY_BVIEW"; then
                 print_red "Error: Failed to apply patches"
+                rm -rf "$BASILISK_DIR"  # unpatched tree: force a clean reinstall on retry
                 exit 1
             fi
             ;;
