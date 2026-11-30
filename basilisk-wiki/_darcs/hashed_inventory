@@ -1,4 +1,4 @@
-pristine:c9018eca5442ad7abb1c857d48a959922605ce907155fa25d3e13df32c7f63ad
+pristine:9d4b29b23c55caa4cd80a22106ee8b839f8ea36b443ae57bcff835fa86c65f2c
 Starting with inventory:
 0000813987-628d164d39a1d82699a5748e94edf693e5eb9a9f95a23cdf237f7153776390af
 [TAG release-26-11-14
@@ -543,3 +543,33 @@ Stephane Popinet <popinet@basilisk.fr>**20261127165609
  Ignore-this: e2e5e54b2751388df2a825c45f5322ed7744810a5e76fe728b75515b2b4b62057c4495973e8a0d0b
 ] 
 hash: 0000001238-bf07da8bdb072d66376241863851b91e647f82eaab6a80cb2ab34532f2a80d61
+[Update of BMM information
+Tianyang <hantianyang@ucas.ac.cn>**20261128195242
+ Ignore-this: e7fbe232de9a82ee7977e3a43a69fd0d5ae8f092171064f040fa7e3f21e3f4edaeb57ac09fa7c106
+] 
+hash: 0000000330-2c1b7f98c5422a007c2b82de62838fa7491433fc161fa6c2f0617a7a5e0f1fd4
+[Update of BMM video description
+Tianyang <hantianyang@ucas.ac.cn>**20261128195607
+ Ignore-this: a111e585ebe7e4bd519c5beee63d209a6d17997295bc3eb3fd6fd8194395cafcef976e18f0439e58
+] 
+hash: 0000000784-fae6003e2aa4ed1ea9987065838f214268e5d2a0aef2612524e44776efa84998
+[acastillo/modal_analysis: add streaming POD
+Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**20261129090802
+ Ignore-this: fda893bfa0db5c701261be1563301a7077bd30cc3022d83090f49d9b2f9f92dfb6fdd289aebcaa69
+] 
+hash: 0000056590-73eeee9cc4cda68b3f818b988367a86658716edc997043d773b9c0628ff8871d
+[acastillo/modal_analysis: add Python pipe streamer and POD worker
+Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**20261129091659
+ Ignore-this: 23f3744b454b17a1f3e14e1587f89430da5f0596b44debfe05ce4c29ca2db469e960987675ce691b
+] 
+hash: 0000039164-d2f71e2895ff0cbce2714a27992e60fbd5ee4cdef2c27a50ca778b15e615febf
+[acastillo/modal_analysis: add streaming DMD
+Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**20261129091821
+ Ignore-this: 826d0175b83e3d5c446eabfc16a945b63101a5d3607d9ec712cca783bf9b26aba40ec2ea30c2f53d
+] 
+hash: 0000067144-460faa6e82b6e8141dc6bd6af02a21c8f4d5d6f148212174d302a8468b3a194c
+[acastillo/modal_analysis: add readme and unit test
+Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**20261129092015
+ Ignore-this: 5293d7d4bbcc051aca959990c0b07ba3e4a358811cc7cbea5c51a15492137684ef47be94941d5d29
+] 
+hash: 0000007793-c534cc58a5415f158e40d0fc8648db89626be4af1a68e65e9e96d996f6ab7abb

@@ -1,0 +1,107 @@
+# Modal Analysis
+
+This module provides in-situ modal decomposition routines for Basilisk
+([Taira et al. (2017)](#taira2017)). All routines sample arbitrary `scalar *`
+fields onto a Cartesian box or slice via `foreach_region()`, optionally enforce
+reflection symmetries (`reflect = "x"`, `"y"`, `"z"`, ...), and write ParaView
+`.vti` mode fields, ASCII spectra, and online projected modal coefficients.
+
+---
+
+### `output_pod()` — Streaming POD
+**Location:** [`pod.h`](pod.h)
+
+**Description:**
+Online mini-batch Streaming Proper Orthogonal Decomposition
+([Ross et al. (2008)](#ross2008)) using GSL and CBLAS (`-lgsl -lgslcblas`).
+Supports `.pod` checkpoint save/reload and freeze-and-project (`project = true`)
+for streaming modal coefficients.
+
+**Example:** [`karman_pod.c`](tests/karman_pod.c).
+
+---
+
+### `output_dmd()` — Streaming DMD
+**Location:** [`dmd.h`](dmd.h)
+
+**Description:**
+Online Streaming Dynamic Mode Decomposition ([Hemati et al. (2014)](#hemati2014))
+with Exact DMD modes ([Tu et al. (2014)](#tu2014)) using GSL and CBLAS.
+Supports optional exponential forgetting (`rho`), `.dmd` checkpoint
+save/reload, and online projection and linear forecasting (`project = true`).
+
+**Example:** [`karman_dmd.c`](tests/karman_dmd.c).
+
+---
+
+### `output_pipe()` — Python Snapshot Streamer
+**Location:** [`modal_pipe.h`](modal_pipe.h) and [`python/`](python/)
+
+**Description:**
+Streams sampled snapshots over a `popen()` pipe to external Python workers
+([`pod_worker.py`](python/pod_worker.py) and
+[`dmd_worker.py`](python/dmd_worker.py)). Coexists with `pod.h` and `dmd.h` in
+the same file.
+
+**Example:** [`karman_pipe.c`](tests/karman_pipe.c).
+
+---
+
+Shared helpers live in [`modal_sample.h`](modal_sample.h),
+[`modal_linalg.h`](modal_linalg.h), and [`modal_vti.h`](modal_vti.h). A
+synthetic unit test verifying C/Python parity, reflection symmetry, and
+checkpoint reload is available in [`test_modal_unit.c`](tests/test_modal_unit.c).
+
+---
+
+# References
+
+~~~bib
+
+@article{hemati2014,
+  title={Dynamic mode decomposition for large and streaming datasets},
+  author={Hemati, Maziar S. and Williams, Matthew O. and Rowley, Clarence W.},
+  journal={Physics of Fluids},
+  volume={26},
+  number={11},
+  pages={111701},
+  year={2014},
+  publisher={AIP Publishing},
+  doi={10.1063/1.4898015}
+}
+
+@article{ross2008,
+  title={Incremental learning for robust visual tracking},
+  author={Ross, David A. and Lim, Jongwoo and Lin, Ruei-Sung and Yang, Ming-Hsuan},
+  journal={International Journal of Computer Vision},
+  volume={77},
+  number={1--3},
+  pages={125--141},
+  year={2008},
+  publisher={Springer},
+  doi={10.1007/s11263-007-0075-7}
+}
+
+@article{taira2017,
+  title={Modal analysis of fluid flows: an overview},
+  author={Taira, Kunihiko and Brunton, Steven L. and Dawson, Scott T. M. and Rowley, Clarence W. and Colonius, Tim and McKeon, Beverley J. and Schmidt, Oliver T. and Gordeyev, Stanislav and Theofilis, Vassilios and Ukeiley, Lawrence S.},
+  journal={AIAA Journal},
+  volume={55},
+  number={12},
+  pages={4013--4041},
+  year={2017},
+  doi={10.2514/1.J056060}
+}
+
+@article{tu2014,
+  title={On dynamic mode decomposition: theory and applications},
+  author={Tu, Jonathan H. and Rowley, Clarence W. and Luchtenburg, Dirk M. and Brunton, Steven L. and Kutz, J. Nathan},
+  journal={Journal of Computational Dynamics},
+  volume={1},
+  number={2},
+  pages={391--421},
+  year={2014},
+  doi={10.3934/jcd.2014.1.391}
+}
+
+~~~
