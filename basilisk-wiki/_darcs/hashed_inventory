@@ -1,4 +1,4 @@
-pristine:9d4b29b23c55caa4cd80a22106ee8b839f8ea36b443ae57bcff835fa86c65f2c
+pristine:646e2ee3d09a462ee07cf93dc6b294778d6489eed9c7b4e0c1b632ae4df7d78c
 Starting with inventory:
 0000813987-628d164d39a1d82699a5748e94edf693e5eb9a9f95a23cdf237f7153776390af
 [TAG release-26-11-14
@@ -573,3 +573,68 @@ Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**2026112909201
  Ignore-this: 5293d7d4bbcc051aca959990c0b07ba3e4a358811cc7cbea5c51a15492137684ef47be94941d5d29
 ] 
 hash: 0000007793-c534cc58a5415f158e40d0fc8648db89626be4af1a68e65e9e96d996f6ab7abb
+[Simpler is better. 
+acastillo <andres.castillo.castellanos@gmail.com>**20261130093859
+ Ignore-this: 2cea23cd4bb74d4f30f92443757990081a2606f270ab8826ff8da412485f22ca5efa43ac467ef119
+] 
+hash: 0000002541-c62e730f6eab8cd2e57356a91c1dcc159abc3def228265723eeaf1cc6c65265c
+[Numerical simulations of Complex Fluids
+bteodor <Teodor.Burghelea@univ-nantes.fr>**20261130141547
+ Ignore-this: fd7056d3f8ba699a9e23eccbaaac55592e27a8a5e3184fdadb350572ccd058899c010bdd9c271469
+] 
+hash: 0000000253-8c8edb8eac8fe783d0e3810cbbcbb91679560e688a623ab5255f295b2b26d771
+[Numerical simulations of Complex Fluids
+bteodor <Teodor.Burghelea@univ-nantes.fr>**20261130141648
+ Ignore-this: e7f420bc8dd09a9142f75a3d485624b8391da19d274855898d0be3ec3778dbc4ed1e29ac90607c4d
+] 
+hash: 0000000339-b39dd329f7534a312c7a3d659d9fbda2d43ae8115e6872dd54dcb74103d679b6
+[# Viscoelastic Kolmogorov flow with Basilisk  Two-dimensional Oldroyd-B Kolmogorov flow, solved with the [log-conformation](/src/log-conform.h) scheme and a polymer stress diffusion $\kappa$. The aim is to validate Basilisk on this flow and to measure how $\kappa$ and grid resolution change the subcritical transition to elastic turbulence: the linear threshold, the travelling "arrowhead" states, and the end of the nonlinear branch (saddle-node).  * [kpert.c](kpert.c): the solver. Starts from the exact laminar state plus a   controlled perturbation on a fixed uniform grid and logs energies, Fourier   modes and phases. Run without arguments, it reproduces a linear growth rate   of the eigenvalue problem (a few minutes on one core).  ## Parameters and units  Re = 0.5, $\beta$ = 0.95, forcing wavenumber K = 2, box $4\pi\times 2\pi$, with $Re = \rho U_0/(\eta_0 K)$ and $Wi = \lambda U_0 K$. This is the setting of Lewy & Kerswell (J. Fluid Mech. 1007, A55, 2025) in their box $L_x = 8\pi$, $n = 2$: their lengths and times are twice ours, and their diffusivity is $\varepsilon = 2\kappa$.  ## Running      qcc -O2 -disable-dimensions kpert.c -o kpert -lm     ./kpert                       # default case: Wi 25, kappa 1e-3, 256 x 128     ./kpert Wi beta A0 SEED LEVEL TEND  With MPI (multigrid: `2*4^i` ranks for the default $N_X = 2$ box):      CC99='mpicc -std=c99' qcc -D_MPI=1 -O2 -disable-dimensions kpert.c -o kpert -lm     mpirun -np 32 ./kpert 16 0.95 0.1 1 9 400  All options are described at the top of [kpert.c](kpert.c).
+bteodor <Teodor.Burghelea@univ-nantes.fr>**20261130142409
+ Ignore-this: ebf19e8597c92e5cae23a8afde279de193d29ca86347cff5db3a68fdaea4f4a889ce7bc710f41d69
+] 
+hash: 0000001840-8e60cf9f3b3e4c864cc38b737bd26836b6084a64df437688c3e76ea6313fde00
+[# Viscoelastic Kolmogorov flow with Basilisk  Two-dimensional Oldroyd-B Kolmogorov flow, solved with the [log-conformation](/src/log-conform.h) scheme and a polymer stress diffusion $\kappa$. The aim is to validate Basilisk on this flow and to measure how $\kappa$ and grid resolution change the subcritical transition to elastic turbulence: the linear threshold, the travelling "arrowhead" states, and the end of the nonlinear branch (saddle-node).  * [kpert.c](kpert.c): the solver. Starts from the exact laminar state plus a   controlled perturbation on a fixed uniform grid and logs energies, Fourier   modes and phases. Run without arguments, it reproduces a linear growth rate   of the eigenvalue problem (a few minutes on one core).  ## Parameters and units  Re = 0.5, $\beta$ = 0.95, forcing wavenumber K = 2, box $4\pi\times 2\pi$, with $Re = \rho U_0/(\eta_0 K)$ and $Wi = \lambda U_0 K$. This is the setting of Lewy & Kerswell (J. Fluid Mech. 1007, A55, 2025) in their box $L_x = 8\pi$, $n = 2$: their lengths and times are twice ours, and their diffusivity is $\varepsilon = 2\kappa$.  ## Running      qcc -O2 -disable-dimensions kpert.c -o kpert -lm     ./kpert                       # default case: Wi 25, kappa 1e-3, 256 x 128     ./kpert Wi beta A0 SEED LEVEL TEND  With MPI (multigrid: `2*4^i` ranks for the default $N_X = 2$ box):      CC99='mpicc -std=c99' qcc -D_MPI=1 -O2 -disable-dimensions kpert.c -o kpert -lm     mpirun -np 32 ./kpert 16 0.95 0.1 1 9 400  All options are described at the top of [kpert.c](kpert.c).
+bteodor <Teodor.Burghelea@univ-nantes.fr>**20261130142428
+ Ignore-this: c6413402c552c4adf4cf0babb5aebb45decff416d2150fd14fa6f6e0635a10fc01cea9b9b6ea4f32
+] 
+hash: 0000003305-e0a0d521b3161a95915d5b70be3640e66d916b687f66c0055b92a9fb1c81c18f
+[Kolmogorov flow code
+bteodor <Teodor.Burghelea@univ-nantes.fr>**20261130142534
+ Ignore-this: 68553e9abb0b27f806b410616ea307b7f77756e4371075f5b2f58aaaf822f4561468f88e1e2ee4a1
+] 
+hash: 0000018950-303aa2a5e154c68984fe357ef9b57bb6eb49668c14a7beb640d65173e3235cc1
+[kpert.c: default run at Wi 20, growth rate checked on |v2| = 2 sigma
+bteodor**20261130164137
+ Ignore-this: 3363db87359e0ff32024b618f9890ddf245ee12e1beeb2f85b135a691d9cdd8b3fbb771c4d5cff
+] 
+hash: 0000003167-2121a24a20539cac5129c63a6feca97767b121350d4613723d68381965bf8c22
+[README: default run is Wi 20 (about 45 min)
+bteodor**20261130185046
+ Ignore-this: 8cdd2a9b4e701b38e981de4f686a1feaffde5065434154da87996c817386c7da0da93381413a7e0d
+] 
+hash: 0000000731-412e1379553e7fa1bce6b24067cd98a780a9ff595eaa03e8a8a41e594d4a5490
+[first version of the new stability solver for RT
+dfuster <dfuster@gmail.com>**20261130201136
+ Ignore-this: 973ce5b3f151f1e4d6751db621c4eef31f1209fee0d45f835f036d94cd775ff138ff49f6384d6ebc
+] 
+hash: 0000017666-79acbaf4b9a012980177dff19fa45d858f73c4eb0afb076faf645ea46a56ac99
+[small syntax fix and fraction definition
+dfuster <dfuster@gmail.com>**20261130204808
+ Ignore-this: c48ab1decb45dd4c36be90eeaceeb61db656a6149ea15a25efde39d314c9aac5c51b9a5ad5024a94
+] 
+hash: 0000001179-6da72681b5377da6987dc489e41ab761e23a2c0dd0e13a427c5c12075cc456e7
+[improved description 
+dfuster <dfuster@gmail.com>**20261130223350
+ Ignore-this: 468802bd1a38ae4e60602d8d2f2a0f8c9ed9c5aaaaf3587b59d09cc82d14a1466b27019002d35d22
+] 
+hash: 0000002192-3944221c3de6fe0c8fd96c8873546b9f04fb8062318b7d4040f6d6fab8f16b69
+[typo fix
+dfuster <dfuster@gmail.com>**20261130223436
+ Ignore-this: 753d498407a66ac42cff2549b00afd0ef5fc0e207bc3797c02b7e4f706fa064502dc9f9461e81109
+] 
+hash: 0000000360-0cac65ce816007725b392b3f0090fc3e9513ae8b5a21f05e8668c868fc36ff76
+[improved description
+dfuster <dfuster@gmail.com>**20261130223919
+ Ignore-this: c578305ffad3faa8fa17a8dfe52cc1b83f5e2caa2e84d4689400a7a1679e3b2908b09d21753e3c21
+] 
+hash: 0000000799-942a351672ebb31317e900151f34dedf74ffda2de8ee14a2cba2dbb9b7f5d2de

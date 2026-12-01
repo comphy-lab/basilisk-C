@@ -1,3 +1,52 @@
+/**
+The solution of linear stability problem of the classical Rayleigh-Taylor instability using the one-fluid approach can be obtained from the solution of
+$$
+\begin{aligned}
+&\tilde \rho_0 \partial_t u' = - \partial_x p' + \partial_x (\tilde \mu_0 2 \partial_x u') + \partial_y (\tilde \mu_0 (\partial_y u' + \partial_x v') ) \\
+& \tilde \rho_0 \partial_t v' = - \partial_y p' + \partial_y (\tilde \mu_0 2 \partial_y v') + \partial_x (\tilde \mu_0 (\partial_y u' + \partial_x v') ) + \tilde \rho' g + \sigma \kappa' \partial_y f_0 \\
+& \partial_t h' =  v'  
+\end{aligned}
+$$
+
+This system can be expressed as a system of equations for the (complex) streamfunction-vorticity variables
+$$u' = \partial_y \psi, ~~~~  v' = -\partial_x \psi$$
+Linearizing
+$$h(x,t)=h'e^{i(kx - \omega t)}, ~~~~ \psi = \phi e^{i(kx - \omega t)},$$
+and introducing the rescaled variable
+$$\tilde{\Phi} \equiv \tilde{\phi} \frac{\frac{\tilde{\omega}}{k}}{h^{'} \left(\left(\rho_1 - \rho_2\right)g + \sigma k^2\right) }$$
+we obtain
+ $$
+\begin{aligned}
+ &   D^2 \Phi -k^2 \Phi   = -\eta \\
+ & D^2 (\tilde \mu_0 \eta  )
+  - (k^2 \tilde \mu_0  
+ - \tilde \rho_0 i \omega) \eta  
+   - i \omega D\tilde \rho_0 D\Phi  
+-  2 k^2 \Phi D^2 \tilde \mu_0
+ = i \omega Df_0 \\
+ &  \tilde{\Phi}(0) \equiv  \frac{\frac{\tilde{\omega}^2}{k^2}}{h^{'}\left(\left(\rho_1 - \rho_2\right)g + \sigma k^2\right)}
+ \end{aligned}
+ $$
+ where $D()$ denotes the derivative in y, $g$ is the magnitude of gravity in direction y. The fraction is defined as
+ $$f=0.5 - \frac{y}{\Delta_I}$$
+ */
+double fraction_profile(double y, double DeltaI) {
+
+    if (y>DeltaI/2) return 0.;    
+    
+    if (y<-DeltaI/2) return 1.; 
+
+    return 0.5 - y/DeltaI;
+
+}
+
+/**
+The rescaled variables are chosen such that the Kinematic condition at the interface (placed at $x=0$) 
+ contains all the information required to capture the two branches of the instability.
+ 
+ We solve this system using a coupled Poisson solver adapted to work with complex variables. Note that the problem is 1D in y
+*/
+
 #include "poisson.h"
 #include <complex.h>
 
@@ -10,23 +59,7 @@ double g, h;
 # define rho(f) (clamp(f,0.,1.)*(rho1 - rho2) + rho2)
 # define mu(f)  (clamp(f,0.,1.)*(mu1 - mu2) + mu2)
 
-
-struct PoissonSystem {
-  scalar REPsi, RErhsPsi;
-  scalar IMPsi, IMrhsPsi;
-  scalar rho;
-  (const) face vector alpha1;
-  (const) face vector alpha2;
-  (const) scalar lambda1;
-  (const) scalar lambda2;
-  (const) scalar rho0;//+
-  double tolerance;
-  int nrelax, minlevel;
-  scalar * res;
-};
-
-
-/*  Computation of the growth rate using the Kinematik condition  */
+/**  Computation of the most unstable growth rate using the Kinematic condition  */
 double complex get_omega (double RePsi0, double IMPsi0, double k) {
 
 	double complex omega_sq=( RePsi0 + I*IMPsi0)*sq(k);
@@ -36,241 +69,219 @@ double complex get_omega (double RePsi0, double IMPsi0, double k) {
 	return omega_R + I*omega_I;
 }
 
+/** Coupled Poisson solver: we define the relax and residual functions based on the original equations */
+
+struct PoissonSystem {
+  scalar REPhi, RErhsPhi;
+  scalar IMPhi, IMrhsPhi;
+  scalar rho0;
+  scalar mu0;
+  double k;
+  double tolerance;
+  int nrelax, minlevel;
+  scalar * res;
+};
+
+
 static void relax_system (scalar * al, scalar * bl, int l, void * data)
 {
-  scalar REPsi   = al[0], RErhsPsi   = bl[0];
-  scalar IMPsi   = al[1], IMrhsPsi   = bl[1];
-  scalar REOmega = al[2], RErhsOmega = bl[2];
-  scalar IMOmega = al[3], IMrhsOmega = bl[3];
+  scalar REPhi   = al[0], RErhsPhi   = bl[0];
+  scalar IMPhi   = al[1], IMrhsPhi   = bl[1];
+  scalar REEta   = al[2], RErhsEta   = bl[2];
+  scalar IMEta   = al[3], IMrhsEta   = bl[3];
 
   struct PoissonSystem * p = (struct PoissonSystem *) data;
-  scalar rho = p->rho;
-  (const) face vector alpha1 = p->alpha1;
-  (const) face vector alpha2 = p->alpha2;
-  (const) scalar lambda1 = p->lambda1;
-  (const) scalar lambda2 = p->lambda2;
-  (const) scalar rho0 = p->rho0;//+
+  scalar rho0 = p->rho0;
+  scalar mu0 = p->mu0;
+  double k = p->k;
 
-  double complex numPsi, PsiR, PsiL, Psi, Psirhs;
-  double complex numOmega, OmegaR, OmegaL, Omega, Omegarhs, Omegaspe;
+  double complex numPhi, denPhi, PhiR, PhiL, Phi, Phirhs;
+  double complex numEta, denEta, EtaR, EtaL, Eta, Etarhs;
 
 #if JACOBI
-  scalar cREPsi[],cIMPsi[], cREOmega[],cIMOmega[];
+  scalar cREPhi[], cIMPhi[], cREEta[], cIMEta[];
 #else
-  scalar cREPsi = REPsi, cIMPsi=IMPsi, cREOmega = REOmega, cIMOmega = IMOmega;
+  scalar cREPhi = REPhi, cIMPhi = IMPhi, cREEta = REEta, cIMEta = IMEta;
 #endif
 
-  
-
-
   foreach_level_or_leaf (l) {
-    Psi    = REPsi[] + I*IMPsi[];
-    Psirhs = RErhsPsi[] + I*IMrhsPsi[];
 
-    Omega    = REOmega[] + I*IMOmega[];
-    Omegarhs = RErhsOmega[] + I*IMrhsOmega[];
+    Phi    = REPhi[] + I*IMPhi[];
+    Phirhs = RErhsPhi[] + I*IMrhsPhi[];
 
-    numPsi = lambda2[]*Omega*sq(Delta) -sq(Delta)*Psirhs;// + lambda1[]*sq(Delta)*Omega;//Dernier terme de couplage attention
+    Eta    = REEta[]    + I*IMEta[];
+    Etarhs = RErhsEta[] + I*IMrhsEta[];
 
-    double denPsi = -lambda1[]*sq(Delta);
+    PhiR = REPhi[1]  + I*IMPhi[1] ;
+    PhiL = REPhi[-1] + I*IMPhi[-1] ; 
 
-    numOmega = -sq(Delta)*Omegarhs;// + Omegarhs*Psi*Delta;//A verifier si le signe est niquel pour le terme gradient(2nd terme)
-    double complex denOmega = -lambda2[]*sq(Delta) - I*om*rho0[]*sq(Delta);//Premiere Erreur /sq(k) (Je vais faire une petite modif sachant que lambda1[] = - rho0[]/sq(k))
+    EtaR = REEta[1] + I*IMEta[1] ;
+    EtaL = REEta[-1] + I*IMEta[-1] ; 
+
+    denPhi = -2. - sq(k*Delta);
+    numPhi = Phirhs*sq(Delta) - Eta*sq(Delta) - (PhiR + PhiL);
+
+    denEta = - 2*mu0[] + (I*rho0[]*om  - mu0[]*sq(k))*sq(Delta);
+    numEta = -mu0[1]*EtaR - mu0[-1]*EtaL;
+    numEta += Etarhs*sq(Delta) + I*om*(PhiR - PhiL)/2.*(rho0[1] - rho0[-1])/2.; 
+    numEta += 2*sq(k)*Phi*(mu0[1] - 2*mu0[] + mu0[-1]);
     
+    //end of terms
+    Phi = numPhi/denPhi;
+    Eta = numEta/denEta;
 
-    foreach_dimension() {
-	    
-      PsiR = REPsi[1] + I*IMPsi[1] ;
-      PsiL = REPsi[-1] + I*IMPsi[-1] ; 
+    cREPhi[] = creal(Phi);
+    cIMPhi[] = cimag(Phi);
 
-      OmegaR = REOmega[1] + I*IMOmega[1] ;
-      OmegaL = REOmega[-1] + I*IMOmega[-1] ; 
-        
-
-
-      Omegaspe = (rho[1] - rho[-1])/Delta/2;
-      //Omegaspe = (alpha1.x[1] - alpha1.x[])/Delta;
-
-      numPsi += alpha1.x[1]*PsiR + alpha1.x[]*PsiL + alpha2.x[1]*(OmegaR - Omega) - alpha2.x[]*(Omega - OmegaL);
-      denPsi += alpha1.x[1] + alpha1.x[];
-
-      numOmega += alpha2.x[1]*OmegaR + alpha2.x[]*OmegaL+ Omegaspe*(PsiR -PsiL) * Delta/2; 
-      denOmega += alpha2.x[1] + alpha2.x[] ;
-
-    }
-
-
-   
-      Psi = numPsi/denPsi;
-      Omega = numOmega/denOmega;
- 
-
-      cREPsi[] = creal(Psi);
-      cIMPsi[] = cimag(Psi);
-
-      cREOmega[] = creal(Omega);
-      cIMOmega[] = cimag(Omega);
+    cREEta[] = creal(Eta);
+    cIMEta[] = cimag(Eta);
 
   }
 
 #if JACOBI
   foreach_level_or_leaf (l) {
-    REPsi[] = (REPsi[] + 2.*cREPsi[])/3.;
-    IMPsi[] = (IMPsi[] + 2.*cIMPsi[])/3.;
-    REomega[] = (REOmega[] + 2.*cREOmega[])/3.;
-    IMomega[] = (IMOmega[] + 2.*cIMOmega[])/3.;
+    REPhi[] = (REPhi[] + 2.*cREPhi[])/3.;
+    IMPhi[] = (IMPhi[] + 2.*cIMPhi[])/3.;
+    REEta[] = (REEta[] + 2.*cREEta[])/3.;
+    IMEta[] = (IMEta[] + 2.*cIMEta[])/3.;
   }
 #endif
 
 }
 
-/**
-The equivalent residual function is obtained in a similar way in the
-case of a Cartesian grid, however the case of the tree mesh
-requires more careful consideration... */
 
 static double residual_system (scalar * al, scalar * bl, scalar * resl, void * data)
 {
-  scalar REPsi = al[0],   RErhsPsi = bl[0],   REres = resl[0];
-  scalar IMPsi = al[1],   IMrhsPsi = bl[1],   IMres = resl[1];
-  scalar REOmega = al[2], RErhsOmega = bl[2], REresOmega = resl[2];
-  scalar IMOmega = al[3], IMrhsOmega = bl[3], IMresOmega = resl[3];
+  scalar REPhi = al[0],   RErhsPhi = bl[0],   REres = resl[0];
+  scalar IMPhi = al[1],   IMrhsPhi = bl[1],   IMres = resl[1];
+  scalar REEta = al[2], RErhsEta = bl[2], REresEta = resl[2];
+  scalar IMEta = al[3], IMrhsEta = bl[3], IMresEta = resl[3];
 
+  scalar REmuEta[], IMmuEta[];
 
   struct PoissonSystem * p = (struct PoissonSystem *) data;
-  scalar rho = p->rho;
-  (const) face vector alpha1 = p->alpha1;
-  (const) face vector alpha2 = p->alpha2;
-  (const) scalar lambda1 = p->lambda1;
-  (const) scalar lambda2 = p->lambda2;
-  (const) scalar rho0 = p->rho0;//+
+  scalar rho0 = p->rho0;
+  scalar mu0 = p->mu0;
+  double k = p->k;
 
   double maxres = 0.;
-  iter=0;
-  double complex resPsi, Psi , PsiR ,PsiL , Psirhs;
-  double complex resOmega, Omega, OmegaR , OmegaL, Omegarhs,Omegaspe;
-  
+  double maxresPhi = 0.;
+  double maxresEta = 0.;
+  double complex resPhi, Phi , PhiR ,PhiL , Phirhs;
+  double complex resEta, Eta, EtaR , EtaL, Etarhs;
+ 
+  foreach () {
+    REmuEta[] = REEta[]*mu0[];
+    IMmuEta[] = IMEta[]*mu0[];
+  }
+
+ 
 #if TREE
   /* conservative coarse/fine discretisation (2nd order) */
-  face vector REgradPsi[] ,IMgradPsi[];
-  face vector REgradOmega[] ,IMgradOmega[];
+  face vector REgradPhi[] ,IMgradPhi[];
+  face vector REgradEtamu[] ,IMgradEtamu[];
 
   foreach_face() {
-    REgradPsi.x[] = alpha1.x[]*face_gradient_x (REPsi, 0);
-    IMgradPsi.x[] = alpha1.x[]*face_gradient_x (IMPsi, 0);
+    REgradPhi.x[]   = face_gradient_x (REPhi, 0);
+    IMgradPhi.x[]   = face_gradient_x (IMPhi, 0);
 
-    REgradOmega.x[] = alpha2.x[]*face_gradient_x (REOmega, 0);
-    IMgradOmega.x[] = alpha2.x[]*face_gradient_x (IMOmega, 0);
+    REgradEtamu.x[] = face_gradient_x (REmuEta, 0);
+    IMgradEtamu.x[] = face_gradient_x (IMmuEta, 0);
   }
+
   foreach (reduction(max:maxres), nowarning) {
-    Psi    = REPsi[] + I*IMPsi[];
-    Psirhs = RErhsPsi[] + I*IMrhsPsi[];
 
-    Omega    = REOmega[] + I*IMOmega[];
-    Omegarhs = RErhsOmega[] + I*IMrhsOmega[];
+    Phi    = REPhi[]    + I*IMPhi[];
+    Phirhs = RErhsPhi[] + I*IMrhsPhi[];
 
+    Eta  = REEta[]      + I*IMEta[];
+    Etarhs = RErhsEta[] + I*IMrhsEta[];
+
+    PhiR   = REPhi[1]   + I*IMPhi[1] ;
+    PhiL   = REPhi[-1]  + I*IMPhi[-1] ; 
     
+    EtaR   = REEta[1]   + I*IMEta[1];
+    EtaL   = REEta[-1]  + I*IMEta[-1];
 
-    resPsi = Psirhs - lambda1[]*Psi - lambda2[] * Omega;
+    resPhi = Phirhs - Eta + sq(k)*Phi;
 
-    resOmega = Omegarhs - lambda2[]*Omega - I*om*rho0[]*Omega; // Deuxieme Erreur il manque toujours la /sq(k) (Meme modif que pour relax system)
+    resEta  = Etarhs + I*om*(PhiR - PhiL)/(2*Delta)*(rho0[1] - rho0[-1])/(2*Delta) - (I*rho0[]*om - sq(k)*mu0[])*Eta; 
+    resEta += 2*sq(k)*Phi*(mu0[1] - 2*mu0[] + mu0[-1])/sq(Delta);
 
+    resPhi -= (REgradPhi.x[1] - REgradPhi.x[] + I*(IMgradPhi.x[1] - IMgradPhi.x[]))/Delta;
+    
+    double complex DDmuEta = (REgradEtamu.x[1] - REgradEtamu.x[] + I*(IMgradEtamu.x[1] - IMgradEtamu.x[]))/Delta;
+    resEta -= DDmuEta;
 
-    foreach_dimension() {
+    REres[] = creal(resPhi);
+    IMres[] = cimag(resPhi);
 
-      PsiR = REPsi[1] + I*IMPsi[1] ;
-      PsiL = REPsi[-1] + I*IMPsi[-1] ; 
-
-      OmegaR = REOmega[1] + I*IMOmega[1] ;
-      OmegaL = REOmega[-1] + I*IMOmega[-1] ; 
-      
-
-      Omegaspe = (rho[1] - rho[-1])/Delta/2;
-      //Omegaspe = (alpha1.x[1] - alpha1.x[])/Delta;
-
-
-      resPsi -= (REgradPsi.x[1] - REgradPsi.x[] + I*(IMgradPsi.x[1] - IMgradPsi.x[]))/Delta + (REgradOmega.x[1] - REgradOmega.x[] + I*(IMgradOmega.x[1] - IMgradOmega.x[]))/Delta;
-
-      resOmega -= (REgradOmega.x[1] - REgradOmega.x[] + I*(IMgradOmega.x[1] - IMgradOmega.x[]))/Delta + Omegaspe*(PsiR - PsiL)/2/Delta;
-    }
-
-    REres[] = creal(resPsi);
-    IMres[] = cimag(resPsi);
-
-    REresOmega[] = creal(resOmega);
-    IMresOmega[] = cimag(resOmega);
-
-
+    REresEta[] = creal(resEta);
+    IMresEta[] = cimag(resEta);
 
   }
     
-    if (cabs (resPsi) > maxres)
-      maxres = cabs (resPsi);
+    if (cabs (resPhi) > maxresPhi)
+      maxresPhi = cabs (resPhi);
     
-    if (cabs (resOmega) > maxres)
-      maxres = cabs (resOmega);
+    if (cabs (resEta) > maxresEta)
+      maxresEta = cabs (resEta);
+
+    maxres = max(maxresPhi, maxresEta);
+
 #else // !TREE
   /* "naive" discretisation (only 1st order on trees) */
+
   foreach (reduction(max:maxres), nowarning) {
-    Psi    = REPsi[] + I*IMPsi[];
-    Psirhs = RErhsPsi[] + I*IMrhsPsi[];
 
-    Omega    = REOmega[] + I*IMOmega[];
-    Omegarhs = RErhsOmega[] + I*IMrhsOmega[];
+    Phi    = REPhi[]     + I*IMPhi[];
+    Phirhs = RErhsPhi[]  + I*IMrhsPhi[];
 
-    resPsi = Psirhs - lambda1[]*Psi - lambda2[]*Omega;
-    resOmega = Omegarhs - lambda2[]*Omega + I*om*lambda1[]*Omega;// - Omegarhs * Psi /Delta;
+    Eta    = REEta[] + I*IMEta[];
+    Etarhs = RErhsEta[] + I*IMrhsEta[];
 
-    foreach_dimension() {
+    PhiR   = REPhi[1] + I*IMPhi[1] ;
+    PhiL   = REPhi[-1] + I*IMPhi[-1] ; 
 
-      
-      PsiR = REPsi[1] + I*IMPsi[1] ;
-      PsiL = REPsi[-1] + I*IMPsi[-1] ; 
+   resPhi = Phirhs - Eta + sq(k)*Phi;
 
-      OmegaR = REOmega[1] + I*IMOmega[1] ;
-      OmegaL = REOmega[-1] + I*IMOmega[-1] ; 
+    resEta  = Etarhs + I*om*(PhiR - PhiL)/(2*Delta)*(rho0[1] - rho0[-1])/(2*Delta) - (I*rho0[]*om - sq(k)*mu0[])*Eta; 
+    resEta += 2*sq(k)*Phi*(mu0[1] - 2*mu0[] + mu0[-1])/sq(Delta);
 
-      Omegaspe = (rho[1] - rho[-1])/Delta/2;
+    resPhi -= (face_gradient_x (REPhi, 1) - face_gradient_x (REPhi, 0))/Delta
+            +  I*(face_gradient_x (IMPhi, 1) - face_gradient_x (IMPhi, 0))/Delta;
 
-      resPsi += (alpha1.x[0]*face_gradient_x (REPsi, 0) -
-		alpha1.x[1]*face_gradient_x (REPsi, 1))/Delta
-		+  I*(alpha1.x[0]*face_gradient_x (IMPsi, 0) -
-		alpha1.x[1]*face_gradient_x (IMPsi, 1))/Delta + (alpha2.x[0]*face_gradient_x (REOmega, 0) -
-		alpha2.x[1]*face_gradient_x (REOmega, 1))/Delta
-		+  I*(alpha2.x[0]*face_gradient_x (IMOmega, 0) -
-		alpha2.x[1]*face_gradient_x (IMOmega, 1))/Delta;  
+    double complex DDmuEta =  (face_gradient_x (REmuEta, 1) - face_gradient_x (REmuEta, 0))/Delta
+                           +  I*(face_gradient_x (IMmuEta, 1) - face_gradient_x (IMmuEta, 0))/Delta;
 
-      resOmega += (alpha2.x[0]*face_gradient_x (REOmega, 0) -
-		alpha2.x[1]*face_gradient_x (REOmega, 1))/Delta
-		+  I*(alpha2.x[0]*face_gradient_x (IMOmega, 0) -
-		alpha2.x[1]*face_gradient_x (IMOmega, 1))/Delta -  Omegaspe*(PsiR - PsiL)/2/Delta;//Omegarhs * //+ Omegarhs * PsiL /Delta; 
+    resEta -= DDmuEta;
 
-    }
+    REres[] = creal(resPhi);
+    IMres[] = cimag(resPhi);
 
-    REres[] = creal(resPsi);
-    IMres[] = cimag(resPsi);
+    REresEta[] = creal(resEta);
+    IMresEta[] = cimag(resEta);
 
-    REresOmega[] = creal(resOmega);
-    IMresOmega[] = cimag(resOmega);
+    if (cabs(resPhi) > maxresPhi)
+      maxresPhi = cabs (resPhi);
 
+    if (cabs (resEta) > maxres)
+      maxresEta = cabs (resEta);
 
-
-    if (cabs(resPsi) > maxres)
-      maxres = cabs (resPsi);
-
-    if (cabs (resOmega) > maxres)
-      maxres = cabs (resOmega);
-
+    maxres = max(maxresPhi, maxresEta);
   }
+
 #endif // !TREE
+  
   return maxres;
 }
 
+/** The final solver becomes */
 double complex solve_stability_RT (
-		scalar REPsi, scalar IMPsi, 
-		scalar REOmega, scalar IMOmega, 
-		scalar f,
-		double rho1, double rho2, double sigma, double g, double k,
+		scalar REPhi, scalar IMPhi, 
+		scalar REEta, scalar IMEta, 
+                scalar f,
+		double k,
 		double tolerance = 0.,
 		int nrelax = 4,
 		int minlevel = 0,
@@ -278,50 +289,27 @@ double complex solve_stability_RT (
 		double (* flux) (Point, scalar, vector, double *) = NULL)
 {
 
-
-	scalar rho0[];
-
-	face vector rhof[];
-	face vector muf[];
-
-	scalar lambda1[];
-	scalar lambda2[];
-
-	scalar RErhsOmega[] ;
-	scalar IMrhsOmega[] ;
-	scalar RErhsPsi[];
-  	scalar IMrhsPsi[];
-
-	om = om/sq(k);
+        scalar rho0[], mu0[];
+	scalar RErhsEta[] ;
+	scalar IMrhsEta[] ;
+	scalar RErhsPhi[];
+  	scalar IMrhsPhi[];
 
 	/* Definition of the parametres of the PDE */
 	foreach(){
-	        rho0[] = rho(f[]);
-		lambda1[] = -rho(f[])*sq(k);
-		lambda2[] = -mu(f[])*sq(k);
-		double ftop = f[0,1];
-		double fbot = f[0,-1];
-		RErhsOmega[] = (rho(ftop)-rho(fbot))/Delta/2;
-		IMrhsOmega[] =0;
-    		RErhsPsi[] =((rho(ftop)-rho(fbot))/Delta/2) * (1. - sigma*sq(k)/(rho1-rho2))*g*h;//Nouveau dimentionnement *g*h ;
-    		IMrhsPsi[] = 0;
+          rho0[]       = rho(f[]);
+          mu0[]        = mu(f[]);
+    	  RErhsPhi[]   = 0.;
+    	  IMrhsPhi[]   = 0.;
 	}
 
-
-	foreach_face(){
-		double ff = (f[-1] + f[])/2.;
-		rhof.x[] = rho(ff);
-		muf.x[]  = mu(ff);
-	}
-
-	restriction ({rho0, rhof, muf, lambda1, lambda2});
+	restriction ((scalar *){rho0, mu0});
 
 	double defaultol = TOLERANCE;
 	if (tolerance)
 		TOLERANCE = tolerance;
 
-
-	struct PoissonSystem p = {REPsi, RErhsPsi, IMPsi, IMrhsPsi, rho0, rhof, muf, lambda1, lambda2,rho0, tolerance, nrelax, minlevel, res };//Warning utilisation de rho0 2 fois, trouver comment regler ça
+	struct PoissonSystem p = {REPhi, RErhsPhi, IMPhi, IMrhsPhi, rho0, mu0, k, tolerance, nrelax, minlevel, res };
 
 #if EMBED
 	if (!flux && a.boundary[embed] != symmetry)
@@ -329,12 +317,31 @@ double complex solve_stability_RT (
 	else
 		p.embed_flux = flux;
 #endif // EMBED
-	mgstats s = mg_solve ({REPsi,IMPsi,REOmega, IMOmega}, {RErhsPsi,IMrhsPsi,RErhsOmega, IMrhsOmega}, residual_system, relax_system, &p,
-			nrelax, res, max(1, minlevel));
-	if (tolerance)
-		TOLERANCE = defaultol;
 
-	om= get_omega (interpolate (REPsi, 0, 0), interpolate (IMPsi, 0, 0), k);
+       //** Internal Loop over omega */
+       
+        double complex omold, omerr = 1 + I;
+
+        do {
+
+          /* We initialize the forcing using the currently available value of $\omega$*/
+          foreach () {
+            double Df0    = (f[1] - f[-1])/Delta/2.;
+            RErhsEta[]    =  -cimag(om) * Df0;
+            IMrhsEta[]    =   creal(om) * Df0;
+          }
+          omold = om;
+
+          /** We solve for the system of equations */
+          mgstats s = mg_solve ({REPhi,IMPhi,REEta, IMEta}, {RErhsPhi,IMrhsPhi,RErhsEta, IMrhsEta}, residual_system, relax_system, &p,
+              nrelax, res, max(1, minlevel));
+
+          /* We update $\omega$ */
+          om= get_omega (interpolate (REPhi, 0, 0), interpolate (IMPhi, 0, 0), k);
+
+          omerr = om - omold;
+
+        } while (cabs(omerr) > TOLERANCE);
 
 	return om;
 

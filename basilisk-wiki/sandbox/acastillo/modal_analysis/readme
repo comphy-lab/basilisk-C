@@ -1,10 +1,6 @@
 # Modal Analysis
 
-This module provides in-situ modal decomposition routines for Basilisk
-([Taira et al. (2017)](#taira2017)). All routines sample arbitrary `scalar *`
-fields onto a Cartesian box or slice via `foreach_region()`, optionally enforce
-reflection symmetries (`reflect = "x"`, `"y"`, `"z"`, ...), and write ParaView
-`.vti` mode fields, ASCII spectra, and online projected modal coefficients.
+This module provides in-situ modal decomposition routines for Basilisk. All routines sample arbitrary `scalar *` fields onto a Cartesian box or slice via `foreach_region()`, optionally enforce reflection symmetries (`reflect = "x"`, `"y"`, `"z"`, ...), and write ParaView `.vti` mode fields, ASCII spectra, and online projected modal coefficients.
 
 ---
 
@@ -13,9 +9,7 @@ reflection symmetries (`reflect = "x"`, `"y"`, `"z"`, ...), and write ParaView
 
 **Description:**
 Online mini-batch Streaming Proper Orthogonal Decomposition
-([Ross et al. (2008)](#ross2008)) using GSL and CBLAS (`-lgsl -lgslcblas`).
-Supports `.pod` checkpoint save/reload and freeze-and-project (`project = true`)
-for streaming modal coefficients.
+([Ross et al. (2008)](#ross2008)).
 
 **Example:** [`karman_pod.c`](tests/karman_pod.c).
 
@@ -26,9 +20,7 @@ for streaming modal coefficients.
 
 **Description:**
 Online Streaming Dynamic Mode Decomposition ([Hemati et al. (2014)](#hemati2014))
-with Exact DMD modes ([Tu et al. (2014)](#tu2014)) using GSL and CBLAS.
-Supports optional exponential forgetting (`rho`), `.dmd` checkpoint
-save/reload, and online projection and linear forecasting (`project = true`).
+with Exact DMD modes ([Tu et al. (2014)](#tu2014)).
 
 **Example:** [`karman_dmd.c`](tests/karman_dmd.c).
 
@@ -48,9 +40,9 @@ the same file.
 ---
 
 Shared helpers live in [`modal_sample.h`](modal_sample.h),
-[`modal_linalg.h`](modal_linalg.h), and [`modal_vti.h`](modal_vti.h). A
-synthetic unit test verifying C/Python parity, reflection symmetry, and
-checkpoint reload is available in [`test_modal_unit.c`](tests/test_modal_unit.c).
+[`modal_linalg.h`](modal_linalg.h), and [`modal_vti.h`](modal_vti.h). 
+Unit tests are available in [`test_modal_unit.c`](tests/test_modal_unit.c).
+Works locally but not on Basilisk server. 
 
 ---
 
@@ -80,17 +72,6 @@ checkpoint reload is available in [`test_modal_unit.c`](tests/test_modal_unit.c)
   year={2008},
   publisher={Springer},
   doi={10.1007/s11263-007-0075-7}
-}
-
-@article{taira2017,
-  title={Modal analysis of fluid flows: an overview},
-  author={Taira, Kunihiko and Brunton, Steven L. and Dawson, Scott T. M. and Rowley, Clarence W. and Colonius, Tim and McKeon, Beverley J. and Schmidt, Oliver T. and Gordeyev, Stanislav and Theofilis, Vassilios and Ukeiley, Lawrence S.},
-  journal={AIAA Journal},
-  volume={55},
-  number={12},
-  pages={4013--4041},
-  year={2017},
-  doi={10.2514/1.J056060}
 }
 
 @article{tu2014,

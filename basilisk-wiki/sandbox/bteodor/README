@@ -1,0 +1,35 @@
+# Viscoelastic Kolmogorov flow with Basilisk
+
+Two-dimensional Oldroyd-B Kolmogorov flow, solved with the
+[log-conformation](/src/log-conform.h) scheme and a polymer stress
+diffusion $\kappa$. The aim is to validate Basilisk on this flow and to
+measure how $\kappa$ and grid resolution change the subcritical
+transition to elastic turbulence: the linear threshold, the travelling
+"arrowhead" states, and the end of the nonlinear branch (saddle-node).
+
+* [kpert.c](kpert.c): the solver. Starts from the exact laminar state plus a
+  controlled perturbation on a fixed uniform grid and logs energies, Fourier
+  modes and phases. Run without arguments (Wi = 20, about 45 minutes on one
+  core), it reproduces the linear growth rate of the eigenvalue problem to
+  within 1 %.
+
+## Parameters and units
+
+Re = 0.5, $\beta$ = 0.95, forcing wavenumber K = 2, box
+$4\pi\times 2\pi$, with $Re = \rho U_0/(\eta_0 K)$ and $Wi = \lambda U_0 K$.
+This is the setting of Lewy & Kerswell (J. Fluid Mech. 1007, A55, 2025) in
+their box $L_x = 8\pi$, $n = 2$: their lengths and times are twice ours, and
+their diffusivity is $\varepsilon = 2\kappa$.
+
+## Running
+
+    qcc -O2 -disable-dimensions kpert.c -o kpert -lm
+    ./kpert                       # default case: Wi 20, kappa 1e-3, 256 x 128
+    ./kpert Wi beta A0 SEED LEVEL TEND
+
+With MPI (multigrid: `2*4^i` ranks for the default $N_X = 2$ box):
+
+    CC99='mpicc -std=c99' qcc -D_MPI=1 -O2 -disable-dimensions kpert.c -o kpert -lm
+    mpirun -np 32 ./kpert 16 0.95 0.1 1 9 400
+
+All options are described at the top of [kpert.c](kpert.c).
