@@ -47,13 +47,6 @@ journal={Journal of Fluid Mechanics},
 year={2026}
 }
 
-@Article{miller2025,
-author={Lennard Miller and Antoine Venaille and Stéphane Popinet and Bruno Deremble},
-title={Enhanced Gulf Stream Path Variability Under Intensified Stratification},
-journal={Geophysical Research Letters},
-year={2025}
-}
-
 @Article{han2025,
 author={Tian-yang Han and Jie-yun Pan and Chong-sen Huang and Jie Zhang and Ming-jiu Ni and Stéphane Popinet and Stéphane Zaleski},
 title={Applying contact angles based on a continuously moving contact line in {2D} {VOF} simulations},
@@ -423,6 +416,8 @@ doi = {10.5194/gmd-11-4727-2018}
 ### Tsunamis and ocean modelling
 
 ~~~bib
+@hal{miller2026, hal-05889795}
+
 @hal{uchida2022, hal-03633661}
 
 @ARTICLE{power2016,

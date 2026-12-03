@@ -1,4 +1,17 @@
-# Viscoelastic Kolmogorov flow with Basilisk
+# Elastic turbulence with Basilisk
+
+Two-dimensional simulations of elastic instabilities and elastic
+turbulence in polymer solutions, with the
+[log-conformation](/src/log-conform.h) scheme.
+
+* [Viscoelastic Kolmogorov flow](#viscoelastic-kolmogorov-flow): a
+  periodic box without walls, to validate the solver and study the
+  subcritical transition.
+* [Serpentine channel](serpentine/serpentine.c): flow through a periodic
+  channel of semicircular half-rings (embedded boundaries) at Wi = 20,
+  with movies of the polymer stress and of passive tracers.
+
+# Viscoelastic Kolmogorov flow
 
 Two-dimensional Oldroyd-B Kolmogorov flow, solved with the
 [log-conformation](/src/log-conform.h) scheme and a polymer stress

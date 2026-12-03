@@ -118,6 +118,27 @@ A comprehensive list of numerical simulations in this sandbox, organized by the 
 A comprehensive list of co-authored publications (or preprints), not necessarily using Basilisk, which cover similar research topics.
 
 ~~~bib
+@article{kirar2026,
+  title={Numerical benchmarking of the sloshing regimes found in a horizontal cylindrical tank under lateral excitation},
+  author={Kirar, Pavan Kumar and Ruffini, Gioele and S{\'a}nchez-Ojeda, Ignacio and Bischof, Maxwell and Ghazi, Mohamad Amin and Gonzalez, Leo and Flores, Cristian and Krieger, Adrian and Mahfoze, Omar Ahmed and Liu, Wendi and others},
+  journal={Computers \& Fluids},
+  pages={107351},
+  year={2026},
+  publisher={Elsevier},
+  doi = {https://doi.org/10.1016/j.compfluid.2026.107351},
+  url = {https://www.sciencedirect.com/science/article/pii/S0045793026003932},
+}
+
+@misc{han2026,
+  title={Direct numerical simulations of micrometre-scale film dewetting with phase change}, 
+  author={Tianyang Han and Jieyun Pan and Tian Long and Edoardo Cipriano and Alexandre Millischer and Mingjiu Ni and Stéphane Zaleski},
+  year={2026},
+  eprint={2611.38557},
+  archivePrefix={arXiv},
+  primaryClass={physics.flu-dyn},
+  url={https://arxiv.org/abs/2611.38557}, 
+}
+
 @article{caraccio2026,
   title = {Multiphase modeling of anisotropic biomass particle pyrolysis accounting for particle deformation and coupled gas-phase dynamics},
   journal = {Chemical Engineering Journal},

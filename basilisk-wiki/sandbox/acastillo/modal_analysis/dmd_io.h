@@ -134,7 +134,8 @@ static void dmd_save (const DmdState * st)
   free (path); free (tmp);
 
   dmd_write_spectrum (st);
-  dmd_write_vti (st);
+  if (st->write_vti)
+    dmd_write_vti (st);
 }
 
 // Reload a saved .dmd checkpoint into `st` and mark the model as frozen

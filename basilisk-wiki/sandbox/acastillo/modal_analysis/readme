@@ -22,7 +22,7 @@ Online mini-batch Streaming Proper Orthogonal Decomposition
 Online Streaming Dynamic Mode Decomposition ([Hemati et al. (2014)](#hemati2014))
 with Exact DMD modes ([Tu et al. (2014)](#tu2014)).
 
-**Example:** [`karman_dmd.c`](tests/karman_dmd.c).
+**Examples:** [`karman_dmd.c`](tests/karman_dmd.c), [`capwave_dmd.c`](tests/capwave_dmd.c).
 
 ---
 

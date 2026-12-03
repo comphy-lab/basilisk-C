@@ -1,5 +1,11 @@
 A collection of all the "Pictures of the Month" which have appeared on the [Front Page](/Front%20Page) over the years.
 
+<center>[Selective Frequency Damping](/sandbox/gally/SFD.h) (SFD) [stabilizes a von Karman vortex street](/sandbox/gally/KarmanSFD.c), by [Louise Gally](/sandbox/gally/README).</center><p>
+
+![Animation of the vorticity field](/sandbox/gally/KarmanSFD/vort.mp4)(loop)
+
+![Vertical velocity behind the cylinder as a function of time](/sandbox/gally/KarmanSFD/velocity.svg){width="60%"}
+
 ![[The Held & Suarez climate model: Surface temperature evolution. Dark red is 40$^\circ$C and dark blue -9$^\circ$C. The domain spans 360 degrees of longitude and $\pm$ 75 degrees of latitude.](/src/examples/held-suarez.c)](/src/examples/held-suarez/theta0-short.mp4){width="80%"}
 
 ![[Three-dimensional elliptic instability](sandbox/Antoonvh/elliptic.c) by [Antoon van Hooft](sandbox/Antoonvh/README)](https://www.antoonvanhooft.nl/media/elliptical.mp4){width="80%"}

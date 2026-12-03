@@ -24,15 +24,11 @@ If you want to find out more about Basilisk see:
 * [Solvers and functions](src/README)
 * [Examples](src/examples/README)
 * [Tests](src/test/README)
-* [More documentation](sandbox/documentation)
+* [More documentation](sandbox/documentatio)
 
 ## Picture of the month
 
-<center>[Selective Frequency Damping](/sandbox/gally/SFD.h) (SFD) [stabilizes a von Karman vortex street](/sandbox/gally/KarmanSFD.c), by [Louise Gally](/sandbox/gally/README).</center><p>
-
-![Animation of the vorticity field](/sandbox/gally/KarmanSFD/vort.mp4)(loop)
-
-![Vertical velocity behind the cylinder as a function of time](/sandbox/gally/KarmanSFD/velocity.svg){width="60%"}
+![Amplified Path Variability of the Gulf Stream Extension Under Increased Stratification ([Miller et al. 2026](#miller2026)). See also [src/examples/gulf-stream.c]().](sandbox/popinet/gulf_stream_spaghetti_EKE.jpg){width="80%"}
 
 See also the [POM Gallery]().
 
@@ -47,6 +43,8 @@ See also the [POM Gallery]().
 [comment]: # (You may add your new paper to the top op of the list and remove the fourth, i.e. last, entry, but only after checking that it is also present in the Bibliography.)
 
 ~~~bib
+@hal{miller2026, hal-05889795}
+
 @hal{lande2027, hal-05848198}
 
 @article{cattani2026,
@@ -73,6 +71,4 @@ See also the [POM Gallery]().
   publisher = {American Physical Society},
   doi = {10.1103/k1wq-ft77}
 }
-
-@hal{deoclecio2026, hal-05709798}
 ~~~

@@ -37,6 +37,7 @@ frequency, without having to store anything in disk.
 * `project`: `false` accumulates & fits; `true` freezes the basis and projects online.
 * `reflect`: fit-only symmetry axes (e.g. `"y"`, `"xy"`, `"yz"`); uses `s.parity` or `s.v`.
 * `load`: optional `.pod` checkpoint path to start directly in frozen projection mode.
+* `vti`: write ParaView `<file>.vti` spatial modes on save (default `true`).
 */
 
 trace
@@ -50,7 +51,8 @@ void output_pod (scalar * list,
                  bool project = false,
                  const char * reflect = NULL,
                  const char * load = NULL,
-                 scalar mask = {-1})
+                 scalar mask = {-1},
+                 bool vti = true)
 {
   int nfields = list_len (list);
   if (nfields <= 0 || !file)
@@ -79,6 +81,7 @@ void output_pod (scalar * list,
       memcpy (b_dimless, b, sizeof (b_dimless));
       st = pod_state_create (file, dimension, nx, ny, nz, nfields, names,
                              b_dimless, n_components, batch_size);
+      st->write_vti = vti;
       free (names);
 
       // Register requested reflection symmetries and per-field parities

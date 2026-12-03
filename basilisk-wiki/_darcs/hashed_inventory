@@ -1,4 +1,4 @@
-pristine:646e2ee3d09a462ee07cf93dc6b294778d6489eed9c7b4e0c1b632ae4df7d78c
+pristine:3b97c7a5ed1a2fbb8e1b03c4cb61293b9c07235f4655ef222fa2cb34449ff473
 Starting with inventory:
 0000813987-628d164d39a1d82699a5748e94edf693e5eb9a9f95a23cdf237f7153776390af
 [TAG release-26-11-14
@@ -638,3 +638,173 @@ dfuster <dfuster@gmail.com>**20261130223919
  Ignore-this: c578305ffad3faa8fa17a8dfe52cc1b83f5e2caa2e84d4689400a7a1679e3b2908b09d21753e3c21
 ] 
 hash: 0000000799-942a351672ebb31317e900151f34dedf74ffda2de8ee14a2cba2dbb9b7f5d2de
+[DeltaI is now an input parameter
+dfuster <dfuster@gmail.com>**20261201074506
+ Ignore-this: 419769e0c4ea98c3b7a57beadf51d43f8758a8fadf3604ac854218f1d21339e9b53671ba356f6ae1
+] 
+hash: 0000000541-60e045455b44612bb71fea3784b0e5cba768c9d4e41681eee133c2bd8c107b35
+[surface tension is accounted for
+dfuster <dfuster@gmail.com>**20261201075406
+ Ignore-this: 4c7db1e7c63f8471a24775c4c9880d2242bc0412177050b3423d9ea86afdba9a1b583437cc2ff40a
+] 
+hash: 0000000430-2b8f8e1c68ecc115a72efd6a295278626633b0117f1c160cff7f9723079c60f4
+[bug fix
+dfuster <dfuster@gmail.com>**20261201075513
+ Ignore-this: cd1bb0939e5d5bef3ee51c22e8a3b62754355457862529fb1a5fe3d73f2bd78566451e2260ab2fe2
+] 
+hash: 0000000369-bff5a05b29f285f475d33913b2cd60da3e15fe92d28091869c47788297e98334
+[bug fix
+dfuster <dfuster@gmail.com>**20261201075607
+ Ignore-this: e39677df8208aad275b2eed99358d555ff5df71f7cb951fe414be3148faa633492ad0f6b73ce75b6
+] 
+hash: 0000000372-9e25ad8db4ed3ae17e6037eee69b49e8c51bf60ee00756f3f72d73e8ca4a363d
+[Test case Dispersion RT inviscid
+dfuster <dfuster@gmail.com>**20261201080813
+ Ignore-this: 2fb31cecfa5586f00ecd17f38ef70b540e44cb127e4ecc7917bde8ffd1a6e6eedc8d05ca9f9b177a
+] 
+hash: 0000001781-79eacf10e1d4618d1e307f94a1049dcbdd63b1835b69ef9b2a40f193658ab563
+[caption improved
+dfuster <dfuster@gmail.com>**20261201080920
+ Ignore-this: cb748ea5339f82e4cb281ef26d8eca51b470088f34e4435d6826e3c48f150b13326524bc2f6cf3c4
+] 
+hash: 0000000307-450805b80a3dd719ba906ca8c28cb2f730668ecd9ce667a94521fe4c4e836947
+[removing dummy variables
+dfuster <dfuster@gmail.com>**20261201081315
+ Ignore-this: 3258dc5a00e618f7e0dcc7887fdc9a049e357ad1293dd92dc70e047c884820c5798a7622450301f
+] 
+hash: 0000000724-43bb3ec96f8cf21fbf885fdd5f364a30c26621a05d79bbef4beeb233ac5b5cdc
+[sharp limit theory
+dfuster <dfuster@gmail.com>**20261201094549
+ Ignore-this: 5f80ad9d94a27af0c33d66df33e3cc6babc3e8d42c0cdddbf9be83c53d56e3bcb13ced8da16885f5
+] 
+hash: 0000001041-8eb8e61b31828f007a8595b73ec3839cd7e2c9ea59990efad4bbe48c369f0373
+[format fix
+dfuster <dfuster@gmail.com>**20261201094613
+ Ignore-this: dfbc521d52ab6659e5a253d1f44c7a866d5b310af07d70bbaa350b1c6bcae16c75cd28d0612660e4
+] 
+hash: 0000000323-5605b6fec95c4c93b4c6506b23088f356a5b7e0fc4793a370b9d7b5db124c65c
+[bug fix
+dfuster <dfuster@gmail.com>**20261201095144
+ Ignore-this: 71c5f0964a64d11fbd0cd4690bad450405e7174ef45e46fc324763ff99001cf57de1aed33c327f73
+] 
+hash: 0000000375-29674f4aa936a00e1252bc95e3cf515e4c97a40bb2be4eda32490bd407ced9a1
+[test
+mvacher <marc.cordelle.vacher@gmail.com>**20261201125244
+ Ignore-this: c85caa1ce0f909f62f8dec076dd9fa85b72fa69265920b4a820a74eed7fa740e6c815d91adb486cc
+] 
+hash: 0000025184-d59892088620fdae006d4464614074585fdc5eae8c8031bf22583eb977ac844c
+[Surface tension test
+dfuster <dfuster@gmail.com>**20261201134003
+ Ignore-this: b3991398999996ed8d21b4bd633c56d0913f843312fc26f4b02d6689d0eef2ae992b61c701c840ac
+] 
+hash: 0000001708-925341498c6c57247fa304fbf496a23460d2ffc6a0ca54e6fe8aa46929e9d923
+[fix typo 
+dfuster <dfuster@gmail.com>**20261201134052
+ Ignore-this: e0aecf78d5ad7d8116eee6d3c0a1a6a8978ddab49a8a74b9bd9f3a898ec2b7507484626e32f2ed7f
+] 
+hash: 0000000459-c7a0291ce4bf8da4222e4299be80b9cc8910f34fae145d35ffffc2092e94dc9d
+[typo fix (II)
+dfuster <dfuster@gmail.com>**20261201134135
+ Ignore-this: dfd17687768c830eb14babb8d5c1881b4cbf7f9188f154da0cb367c812d138df0bfef4bb306047b7
+] 
+hash: 0000000449-0085848c860e4bd9814576f4244bae2a6af55e86e601b04d2dd2ebd00def9c26
+[Added new publication and preprint
+ecipriano <edoardo.cip@gmail.com>**20261201135101
+ Ignore-this: ec85d51def4cf3b376792ebd47f19c75d370b118452cd040094bef15bbd631dfbd692e40ca630f04
+] 
+hash: 0000001237-5b79f19f6aa862c8d0f6c6c6af2ab5ef8f2eaf6bbc3f907230d53e0beb963e16
+[Theoretical dispersion solution in the sharp limit
+dfuster <dfuster@gmail.com>**20261201142112
+ Ignore-this: c2638fea14a6bb0c03f1c61c1826c5f2646a7616a9f4da42cd365a76564bbf0a56d735c06d5a5e7
+] 
+hash: 0000040181-620a5074d0b26d03e1b453d957af63a4224d035f0b75e931cc55614feba5202a
+[theoretical values
+dfuster <dfuster@gmail.com>**20261201142822
+ Ignore-this: 24fe06559bc7b4e4872f1a29b6f9594a31e794e54e39456165e9d93aede23960146e291e0c0d7352
+] 
+hash: 0000040104-ce5b3a90af91a4955bb5130104ee6339bc6ac8dabf258888fe140e4d0ee0ae49
+[Dispersion RT for Viscous case (to be fixed)
+dfuster <dfuster@gmail.com>**20261201145126
+ Ignore-this: 61d958311597046a3659028201d93608a4705dc6a912d27dc9706426fdbb6584460b4102d592ff52
+] 
+hash: 0000002131-43c1fe2dbec902cc2e5d3c8e54bf586b3e084cc91e470d337f364e03ec5ecf7d
+[Typo fixed
+dfuster <dfuster@gmail.com>**20261201145156
+ Ignore-this: bbabf539b18c838f6cce82005018c23c368894ae7870a593fa05a451ad6ec5ab12a36ec0eda2f968
+] 
+hash: 0000000380-d49ac24fe253a71bdaaf4b4d75d27963a6ddf3cf5536285d72d868441c9f14d9
+[adding reference to the linear stability code
+dfuster <dfuster@gmail.com>**20261201145619
+ Ignore-this: f28bdd01055170f5980b4c75cf02f7f27694f1a838cb08d423eb8e2a22ceea8e136f8be9c854b9c1
+] 
+hash: 0000000996-fa35abae5d0c660c68f56e236ed0389aad5ea06b8d8e9da4e9b0843191c85807
+[adding comments
+dfuster <dfuster@gmail.com>**20261201145725
+ Ignore-this: f7817321ef1d6670e5d0efab773cc9b4c4e2327f7467a8db4631576cc424a292fac0885406b67e0a
+] 
+hash: 0000001295-fae5de9f2bf920825aaed690baccdd8aaad8f9a166142b90f94d74fa3f55c2be
+[adding comments
+dfuster <dfuster@gmail.com>**20261201145757
+ Ignore-this: bdd0ee53c7bf5d728afc145538411545b53d894f1f948c5ff0d569ddc936259045a0849f472f4663
+] 
+hash: 0000000308-b0805b36e075aa24be2e0e433fee4550e7a6d15e8a547c99f30eb71f1800398d
+[typos fixed
+dfuster <dfuster@gmail.com>**20261201145912
+ Ignore-this: ea7d2a6917d2d3fc29628e1f06dda3501caf6555b4666562ef6806892a04a0a1bb83b6d85e5131be
+] 
+hash: 0000000381-063adf005a5a3bc2e3a6d56a188964a32cabf350f98398ab25d417c876f9e5d8
+[acastillo/modal_analysis: preserve dt_sum dimension in DMD
+Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**20261201143744
+ Ignore-this: 702101fca18cb21fbcdd0ed8696069ee9c859d941761e956ef4c729ec0d0b70a54525a94b2283196
+] 
+hash: 0000000469-92eb0978c723744efc3f37be044ef9d25e4f0860267d8ca6b4a78f6d407725d0
+[acastillo/modal_analysis: add vti flag to output_pod and output_dmd
+Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**20261201154117
+ Ignore-this: 55dc4b74e06521ffde3c0f124ae99564177a8189df0327c633cbdbb045d68fb4c354c1bbe1063ef2
+] 
+hash: 0000001525-66fb5fb6a5bc606921e38a5b3096c2a9c313354d9217d0d6176f01ea66ee2830
+[acastillo/modal_analysis: add capillary wave DMD example
+Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**20261201154117
+ Ignore-this: f6821dbba2c8513e04f12369d5b83a5706f93e83e66ae59ee65639ff2e7d0df27f6711ea85bb7d12
+] 
+hash: 0000010030-fe72beea46b908aa3f27b37eba702a0c554309ba43e9172b14f265cb713922db
+[Updated
+Stephane Popinet <popinet@basilisk.fr>**20261201193152
+ Ignore-this: a93f7a169c97fa9f8d41d18d57a6af03637a69924889ecb51dcb33e64da3e7454397f134fd8232cc
+] 
+hash: 0000000218-182f3b2ebb93156ea442a67b25bdad0a7d9fb0ba0fb8c5ced6cc0cc5dfca7005
+[Updated
+Stephane Popinet <popinet@basilisk.fr>**20261201194549
+ Ignore-this: 97b5d78c64554f4ef183b25021ab3fa476122765787949701b0ccb6b9e5aee005147985e6ccdc084
+] 
+hash: 0000000573-94a63bd4710e8f404071ba278d6717855a26ae55a48ab031040ea2b37aa5d96f
+[Lennard is POM
+Stephane Popinet <popinet@basilisk.fr>**20261201194645
+ Ignore-this: 66ee5e96a40cf38435a099bbf07fb1e6c7da731c3e40917a7f68cbc739c646d12c77bd499cea578c
+] 
+hash: 0000001040-b8880e7b368546b42500f2951d48db23a5598577e9114a2c4c3adf00628128a3
+[Updated
+Stephane Popinet <popinet@basilisk.fr>**20261201195004
+ Ignore-this: 1b115134afb2950a63d38f59464ada8ad7cc9485d1dea18b46d51e362203a2d5d722a1e698213c07
+] 
+hash: 0000000511-3c116d4daba49562d0597c5895eb3e2df356d6e0d7b4d0f9e112b420508b34a9
+[Deleted using web interface
+mvacher <marc.cordelle.vacher@gmail.com>**20261201210754
+ Ignore-this: f0a4ea36d6fe97ef1892f1261c681ad4b90dd352a97591ac9e97df391bb1965e85ec4f4813a928d9
+] 
+hash: 0000025261-8ea5793c043d58fb3fb0cc90fc21cd20ea170eb81a16d70509231eec7a0d8a03
+[parameter optimization
+dfuster <dfuster@gmail.com>**20261201220311
+ Ignore-this: df070fa884da99fb05ce88345bbc3a5b836ec3b3dbdd1ae45492b86432abab2ea06ce3cc95a35397
+] 
+hash: 0000000370-71ed351bd000a7195d13d9f5791a19d9480ee20fa6d94444d76705e87d53401c
+[adding plot range
+dfuster <dfuster@gmail.com>**20261201220453
+ Ignore-this: 4220f0bdc595287024efc94a61b0f0464853a071d026d73ea7d0f314902ffdea89e0292f72c2f605
+] 
+hash: 0000000222-7d3346c4a5cc82d161f19db9fe12aaf2a1d609b5c03d838a9fe28d59c6915482
+[Serpentine channel: elastic instability at Wi = 20 (embedded boundaries, log-conformation, tracer and stress movies); README index
+bteodor**20261202080054
+ Ignore-this: 7f4fcdedcefe4f38beea6baa9d1d689a029d1f360d1d27dbdd1e616ee8f734491f487476f80b17a2
+] 
+hash: 0000066151-9c28aeedbd83f73a061311b4a6e0f4fb779c9fed4622e294dd5657ce39b044ed

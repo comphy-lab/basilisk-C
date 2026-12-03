@@ -59,6 +59,7 @@ typedef struct {
   double * amp_re, * amp_im;
   double * phi_re, * phi_im;
 
+  bool write_vti;
   FILE * coeffs_fp;
 } DmdState;
 
@@ -90,6 +91,7 @@ static DmdState * dmd_state_create (const char * file, int ndim,
                                     int rank, int max_rank, double rho)
 {
   DmdState * st = qcalloc (1, DmdState);
+  st->write_vti = true;
   st->file = strdup (file);
   size_t flen = strlen (file) + 8;
   st->prefix = qmalloc (flen, char);
@@ -327,7 +329,10 @@ static void dmd_state_fit (DmdState * st, double tval, const double * frame)
   }
   else {
     double dt_step = tval - st->t_prev;
-    if (dt_step > 0.) { st->dt_sum += dt_step; st->n_dt++; }
+    if (dt_step > 0.) {
+      st->dt_sum = st->n_dt ? st->dt_sum + dt_step : dt_step;
+      st->n_dt++;
+    }
     st->t_prev = tval;
     for (int j = 0; j < nf; j++)
       _dmd_update_pair (st, st->prev_orbit + (size_t)j*N, cur + (size_t)j*N);

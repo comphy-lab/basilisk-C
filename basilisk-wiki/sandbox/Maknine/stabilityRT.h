@@ -13,7 +13,7 @@ $$u' = \partial_y \psi, ~~~~  v' = -\partial_x \psi$$
 Linearizing
 $$h(x,t)=h'e^{i(kx - \omega t)}, ~~~~ \psi = \phi e^{i(kx - \omega t)},$$
 and introducing the rescaled variable
-$$\tilde{\Phi} \equiv \tilde{\phi} \frac{\frac{\tilde{\omega}}{k}}{h^{'} \left(\left(\rho_1 - \rho_2\right)g + \sigma k^2\right) }$$
+$$\tilde{\Phi} \equiv \tilde{\phi} \frac{\frac{\tilde{\omega}}{k}}{h^{'} \left(\left(\rho_1 - \rho_2\right)g - \sigma k^2\right) }$$
 we obtain
  $$
 \begin{aligned}
@@ -24,7 +24,7 @@ we obtain
    - i \omega D\tilde \rho_0 D\Phi  
 -  2 k^2 \Phi D^2 \tilde \mu_0
  = i \omega Df_0 \\
- &  \tilde{\Phi}(0) \equiv  \frac{\frac{\tilde{\omega}^2}{k^2}}{h^{'}\left(\left(\rho_1 - \rho_2\right)g + \sigma k^2\right)}
+ &  \tilde{\Phi}(0) \equiv  \frac{\frac{\tilde{\omega}^2}{k^2}}{h^{'}\left(\left(\rho_1 - \rho_2\right)g - \sigma k^2\right)}
  \end{aligned}
  $$
  where $D()$ denotes the derivative in y, $g$ is the magnitude of gravity in direction y. The fraction is defined as
@@ -54,7 +54,7 @@ double complex om;//Complex growth rate (Guess)
 
 double rho1, rho2;
 double mu1, mu2;
-double g, h;
+double g, sigma;
 
 # define rho(f) (clamp(f,0.,1.)*(rho1 - rho2) + rho2)
 # define mu(f)  (clamp(f,0.,1.)*(mu1 - mu2) + mu2)
@@ -62,7 +62,7 @@ double g, h;
 /**  Computation of the most unstable growth rate using the Kinematic condition  */
 double complex get_omega (double RePsi0, double IMPsi0, double k) {
 
-	double complex omega_sq=( RePsi0 + I*IMPsi0)*sq(k);
+        double complex omega_sq=( RePsi0 + I*IMPsi0)*((rho1 - rho2)*g - sigma*sq(k))*sq(k);
 	double omega_R = sqrt(  (  sqrt(  sq(creal(omega_sq)) + sq(cimag(omega_sq))  ) + creal(omega_sq)   )/2  );
 	double omega_I = sqrt(  (  sqrt(  sq(creal(omega_sq)) + sq(cimag(omega_sq))  ) - creal(omega_sq)   )/2  );
 
@@ -168,7 +168,7 @@ static double residual_system (scalar * al, scalar * bl, scalar * resl, void * d
   double maxresPhi = 0.;
   double maxresEta = 0.;
   double complex resPhi, Phi , PhiR ,PhiL , Phirhs;
-  double complex resEta, Eta, EtaR , EtaL, Etarhs;
+  double complex resEta, Eta, Etarhs;
  
   foreach () {
     REmuEta[] = REEta[]*mu0[];
@@ -199,9 +199,6 @@ static double residual_system (scalar * al, scalar * bl, scalar * resl, void * d
 
     PhiR   = REPhi[1]   + I*IMPhi[1] ;
     PhiL   = REPhi[-1]  + I*IMPhi[-1] ; 
-    
-    EtaR   = REEta[1]   + I*IMEta[1];
-    EtaL   = REEta[-1]  + I*IMEta[-1];
 
     resPhi = Phirhs - Eta + sq(k)*Phi;
 
@@ -279,8 +276,8 @@ static double residual_system (scalar * al, scalar * bl, scalar * resl, void * d
 /** The final solver becomes */
 double complex solve_stability_RT (
 		scalar REPhi, scalar IMPhi, 
-		scalar REEta, scalar IMEta, 
-                scalar f,
+		scalar REEta, scalar IMEta,
+                double DeltaI,
 		double k,
 		double tolerance = 0.,
 		int nrelax = 4,
@@ -289,7 +286,7 @@ double complex solve_stability_RT (
 		double (* flux) (Point, scalar, vector, double *) = NULL)
 {
 
-        scalar rho0[], mu0[];
+        scalar rho0[], mu0[], f[];
 	scalar RErhsEta[] ;
 	scalar IMrhsEta[] ;
 	scalar RErhsPhi[];
@@ -297,6 +294,7 @@ double complex solve_stability_RT (
 
 	/* Definition of the parametres of the PDE */
 	foreach(){
+          f[]          = fraction_profile(x, DeltaI);
           rho0[]       = rho(f[]);
           mu0[]        = mu(f[]);
     	  RErhsPhi[]   = 0.;
@@ -333,7 +331,7 @@ double complex solve_stability_RT (
           omold = om;
 
           /** We solve for the system of equations */
-          mgstats s = mg_solve ({REPhi,IMPhi,REEta, IMEta}, {RErhsPhi,IMrhsPhi,RErhsEta, IMrhsEta}, residual_system, relax_system, &p,
+          mg_solve ({REPhi,IMPhi,REEta, IMEta}, {RErhsPhi,IMrhsPhi,RErhsEta, IMrhsEta}, residual_system, relax_system, &p,
               nrelax, res, max(1, minlevel));
 
           /* We update $\omega$ */

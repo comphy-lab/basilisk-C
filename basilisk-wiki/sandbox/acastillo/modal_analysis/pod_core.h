@@ -53,6 +53,7 @@ typedef struct {
   // Mini-batch snapshot buffer B[b_cap x N] and streaming _coeffs.asc handle
   double * B;
   int n_buf, b_cap;
+  bool write_vti;
   FILE * coeffs_fp;
 } PodState;
 
@@ -79,6 +80,7 @@ static PodState * pod_state_create (const char * file,
                                     int n_components, int batch_size)
 {
   PodState * st = qcalloc (1, PodState);
+  st->write_vti = true;
   st->file   = strdup (file);
   st->prefix = _pod_strip_ext (file);
   st->ndim = ndim;

@@ -7,6 +7,7 @@ own papers if they use Basilisk. See also [src/references.bib]() for older refer
 
 ### 2026
 ~~~bib
+@hal{deoclecio2026, hal-05709798}
 
 @article{kuo2026, 
 title={Fate of secondary droplets produced by high-speed raindrops interacting with a liquid pool}, 

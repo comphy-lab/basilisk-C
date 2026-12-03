@@ -37,6 +37,7 @@ in fixed $O(N r_{\text{sub}})$ memory. Typical usage has two phases:
 * `project`: `false` accumulates pairs; `true` freezes the DMD model and logs projected coefficients + errors.
 * `reflect`: fit-only pair reflection axes (e.g. `"y"`, `"xy"`); uses `s.parity` or `s.v`.
 * `load`: optional `.dmd` checkpoint path to start directly in frozen projection/forecast mode.
+* `vti`: write ParaView `<file>.vti` spatial modes on save (default `true`).
 */
 
 trace
@@ -51,7 +52,8 @@ void output_dmd (scalar * list,
                  bool project = false,
                  const char * reflect = NULL,
                  const char * load = NULL,
-                 scalar mask = {-1})
+                 scalar mask = {-1},
+                 bool vti = true)
 {
   int nfields = list_len (list);
   if (nfields <= 0 || !file)
@@ -80,6 +82,7 @@ void output_dmd (scalar * list,
       memcpy (b_dimless, b, sizeof (b_dimless));
       st = dmd_state_create (file, dimension, nx, ny, nz, nfields, names,
                              b_dimless, rank, max_rank, rho);
+      st->write_vti = vti;
       free (names);
 
       // Register requested reflection symmetries and per-field parities

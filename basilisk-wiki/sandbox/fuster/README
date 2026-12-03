@@ -1,17 +1,27 @@
 /**
 # My personal sandbox
 
-## Regularization methods (one fluid model)
+## Regularization methods and interfacial instabilities (one fluid model)
 
 Currently I am working on the impact of regularization errors introduced by the one-fluid formulation.
 
 * For elliptic equations two works are already published: In absence of jumps [JCP, 2024](https://hal.science/hal-04618206v1) and in the presence of jumps [JCP,2025](https://hal.science/hal-05397196v1)
 
-* More recently, we have evaluated the impact of regularization errors on the development of interfacial instabilities [Aknine et al, 2026](https://hal.science/hal-05553377v2)
+* We have evaluated the impact of regularization errors on the development of interfacial instabilities [Aknine et al, 2026](https://hal.science/hal-05553377v2)
+
+A linear stability code for Rayleigh-Taylor instability has been implemented in Basilisk [here](https://basilisk.fr/sandbox/Maknine/stabilityRT.h) Some examples include
+
+* Dispersion relation in the inviscid limit [without](https://basilisk.fr/sandbox/Maknine/DispersionInviscid.c) and [with](https://basilisk.fr/sandbox/Maknine/DispersionInviscidST.c) surface tension
+
+* [Dispersion relation with viscosity](https://basilisk.fr/sandbox/Maknine/DispersionVisc.c)
 
 ## Development of AMR methods
 
-Within the PhD of Lucas Prouvost and in collaboration with Anca Belme, we have been working on a metric based AMR method that we have implemented in Basilisk. Check [his PhD manuscript](https://theses.hal.science/tel-03966961) and [PhD defense](https://www.youtube.com/watch?v=9XA-GdbJP-A). You can find the codes and some results in [Lucas' sandbox](/sandbox/prouvost/README).
+Within the PhD of Lucas Prouvost and in collaboration with Anca Belme, we have been working on a metric based AMR method that we have implemented in Basilisk. 
+
+Check [his PhD manuscript](https://theses.hal.science/tel-03966961) and [PhD defense](https://www.youtube.com/watch?v=9XA-GdbJP-A). 
+
+You can find the codes and some results in [Lucas' sandbox](/sandbox/prouvost/README).
 
 ## Tests and examples for the All-Mach formulation
 
@@ -21,7 +31,7 @@ The code is now part of the stable release, so you can check the test cases incl
 
 #### Related works
 
-* The work from the [PhD of Mandeep Saini](https://theses.hal.science/tel-03935878/) which includes:
+* The work in the [PhD of Mandeep Saini](https://theses.hal.science/tel-03935878/) includes:
    * [On the dynamics of a collapsing bubble in contact with a rigid wall (JFM)](https://hal.science/hal-03778417v1) 
    * [Direct numerical simulations of microlayer formation during heterogeneous bubble nucleation (JFM)](https://hal.science/hal-04544137v2)
    * [A Review of the Accuracy of Direct Numerical Simulation Tools for the Simulation of Non-Spherical Bubble Collapses (JISS)](https://hal.science/hal-04563704v1)

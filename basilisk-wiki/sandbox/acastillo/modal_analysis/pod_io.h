@@ -130,7 +130,8 @@ static void pod_save (const PodState * st)
   free (path); free (tmp);
 
   pod_write_spectrum (st);
-  pod_write_vti (st);
+  if (st->write_vti)
+    pod_write_vti (st);
 }
 
 // Reload a saved .pod checkpoint into `st` and mark the basis as frozen
