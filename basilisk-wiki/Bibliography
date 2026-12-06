@@ -319,7 +319,7 @@ doi = {10.1021/acs.langmuir.5c03167}
 
 @hal{molefe2025, hal-05314880}
 
-@article{guan2025,
+@article{guan2025b,
   title = {The way bubbles gallop},
   author = {Guan, Jian H. and Tamim, Saiful I. and Magoon, Connor W. and Stone, Howard A. and S\'aenz, Pedro J.},
   journal = {Phys. Rev. Fluids},
@@ -771,6 +771,19 @@ pages={A6}
   pages = {022138}
 }
 
+@article{guan2025a,
+      author  = {Jian H. Guan and Saiful I. Tamim and Connor W. Magoon and Howard A. Stone and Pedro J. S{\'a}enz},
+      title   = {Galloping bubbles},
+      journal = {Nature Communications},
+      volume  = {16},
+      pages   = {1572},
+      month   = feb,
+      year    = {2025},
+      doi     = {10.1038/s41467-025-56611-5},
+      url     = {https://www.nature.com/articles/s41467-025-56611-5},
+      pdf     = {https://www.nature.com/articles/s41467-025-56611-5.pdf}
+    }
+    
 @article{sharaborin2025,
   title = {Break-up of the {Taylor} bubble},
   ISSN = {0045-7930},
