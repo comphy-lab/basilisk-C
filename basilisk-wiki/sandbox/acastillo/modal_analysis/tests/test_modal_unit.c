@@ -55,6 +55,8 @@ int main()
                 n_components = 4, batch_size = 10, reflect = "y");
     output_dmd ({u.x, u.y}, file = "unit_dmd", box = box, n = {16, 16},
                 rank = 5, reflect = "y");
+    output_dmd ({u.x, u.y}, file = "unit_dmd_delay", box = box, n = {16, 16},
+                rank = 5, reflect = "y", vti = false, delays = 8);
     output_pipe ({u.x, u.y}, file = "pipe_pod.npz",
                  worker = "../../python/pod_worker.py",
                  opt = "-k 4 -b 10 --vti",
@@ -74,6 +76,8 @@ int main()
                 n_components = 4, project = true);
     output_dmd ({u.x, u.y}, file = "unit_dmd", box = box, n = {16, 16},
                 rank = 5, project = true);
+    output_dmd ({u.x, u.y}, file = "unit_dmd_delay", box = box, n = {16, 16},
+                rank = 5, project = true, vti = false, delays = 8);
     output_pipe ({u.x, u.y}, file = "pipe_pod.npz",
                  worker = "../../python/pod_worker.py",
                  box = box, n = {16, 16}, project = true);
@@ -84,6 +88,7 @@ int main()
 
   pod_close ("unit_pod");
   dmd_close ("unit_dmd");
+  dmd_close ("unit_dmd_delay");
   pipe_close ("pipe_pod.npz");
   pipe_close ("pipe_dmd.npz");
 

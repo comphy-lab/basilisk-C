@@ -19,6 +19,7 @@ and releases all streaming work buffers upon freezing.
 
 #include "modal_linalg.h"
 #include "modal_sample.h"
+#include "dmd_delay.h"
 
 typedef struct {
   // Output metadata and Cartesian grid geometry
@@ -40,12 +41,11 @@ typedef struct {
   double ** Gx, ** Gy, ** A;
   int64_t n_pairs;
 
-  // Reflection symmetries and previous snapshot orbit for pairing
+  // Reflection symmetries and (q + 1)-slot time-delay sliding window
   int n_reflect, orbit_size;
   int reflect_axis[3];
   double * reflect_signs[3];
-  double * prev_orbit;
-  bool has_prev;
+  DmdDelayWindow delay;
 
   // Sampling clock and initial snapshot x0 (used for modal amplitudes)
   double t0, t_prev, dt_sum, dt;
@@ -80,7 +80,7 @@ static void _dmd_free_stream_bufs (DmdState * st)
   if (st->Gx) { matrix_free (st->Gx); st->Gx = NULL; }
   if (st->Gy) { matrix_free (st->Gy); st->Gy = NULL; }
   if (st->A)  { matrix_free (st->A);  st->A  = NULL; }
-  free (st->prev_orbit); st->prev_orbit = NULL;
+  dmd_delay_free (&st->delay);
   free (st->x0);         st->x0         = NULL;
   st->rx = st->ry = 0;
 }
@@ -88,7 +88,8 @@ static void _dmd_free_stream_bufs (DmdState * st)
 static DmdState * dmd_state_create (const char * file, int ndim,
                                     int nx, int ny, int nz, int nfields,
                                     const char ** names, coord box[2],
-                                    int rank, int max_rank, double rho)
+                                    int rank, int max_rank, double rho,
+                                    int delays)
 {
   DmdState * st = qcalloc (1, DmdState);
   st->write_vti = true;
@@ -113,8 +114,12 @@ static DmdState * dmd_state_create (const char * file, int ndim,
   st->rho = clamp (rho, 1e-6, 1.);
   st->eps = 1e-10;
 
-  st->Qx = qcalloc ((size_t)st->cap*st->N, double);
-  st->Qy = qcalloc ((size_t)st->cap*st->N, double);
+  st->orbit_size = 1;
+  dmd_delay_init (&st->delay, st->N, delays);
+  size_t Nd = st->delay.Nd;
+
+  st->Qx = qcalloc ((size_t)st->cap*Nd, double);
+  st->Qy = qcalloc ((size_t)st->cap*Nd, double);
   st->Gx = (double **) matrix_new (st->cap, st->cap, sizeof (double));
   st->Gy = (double **) matrix_new (st->cap, st->cap, sizeof (double));
   st->A  = (double **) matrix_new (st->cap, st->cap, sizeof (double));
@@ -122,23 +127,20 @@ static DmdState * dmd_state_create (const char * file, int ndim,
     for (int j = 0; j < st->cap; j++)
       st->Gx[i][j] = st->Gy[i][j] = st->A[i][j] = 0.;
 
-  st->orbit_size = 1;
-  st->prev_orbit = qmalloc (st->N, double);
-  st->x0 = qmalloc (st->N, double);
+  st->x0 = qmalloc (Nd, double);
   return st;
 }
 
 static void dmd_state_add_reflect (DmdState * st, int axis, const double * signs)
 {
-  if (st->n_reflect >= 3 || st->has_prev || st->frozen)
+  if (st->n_reflect >= 3 || st->delay.fill > 0 || st->frozen)
     return;
   int r = st->n_reflect++;
   st->reflect_axis[r] = axis;
   st->reflect_signs[r] = qmalloc (st->nfields, double);
   memcpy (st->reflect_signs[r], signs, (size_t)st->nfields*sizeof (double));
   st->orbit_size *= 2;
-  free (st->prev_orbit);
-  st->prev_orbit = qmalloc ((size_t)st->orbit_size*st->N, double);
+  dmd_delay_resize_orbit (&st->delay, st->orbit_size);
 }
 
 static void dmd_state_free (DmdState * st)
@@ -244,7 +246,7 @@ $$
 */
 static void _dmd_update_pair (DmdState * st, const double * x, const double * y)
 {
-  size_t N = st->N;
+  size_t N = st->delay.Nd;
   double nx = cblas_dnrm2 ((int)N, x, 1);
   double ny = cblas_dnrm2 ((int)N, y, 1);
   if (nx == 0. && ny == 0.) return;
@@ -310,7 +312,7 @@ even or odd parity to machine precision.
 */
 static void dmd_state_fit (DmdState * st, double tval, const double * frame)
 {
-  size_t N = st->N;
+  size_t N = st->N, Nd = st->delay.Nd;
   double * cur = qmalloc ((size_t)st->orbit_size*N, double);
   memcpy (cur, frame, N*sizeof (double));
   int nf = 1;
@@ -322,11 +324,9 @@ static void dmd_state_fit (DmdState * st, double tval, const double * frame)
     nf *= 2;
   }
 
-  if (!st->has_prev) {
-    memcpy (st->x0, frame, N*sizeof (double));
+  // Track initial timestamp t0 and average sampling interval dt
+  if (st->delay.fill == 0)
     st->t0 = st->t_prev = tval;
-    st->has_prev = true;
-  }
   else {
     double dt_step = tval - st->t_prev;
     if (dt_step > 0.) {
@@ -334,36 +334,41 @@ static void dmd_state_fit (DmdState * st, double tval, const double * frame)
       st->n_dt++;
     }
     st->t_prev = tval;
-    for (int j = 0; j < nf; j++)
-      _dmd_update_pair (st, st->prev_orbit + (size_t)j*N, cur + (size_t)j*N);
-    _dmd_compress_side (&st->rx, st->max_rank, N, st->cap, st->Qx, st->Gx, st->A, st->ry, true);
-    _dmd_compress_side (&st->ry, st->max_rank, N, st->cap, st->Qy, st->Gy, st->A, st->rx, false);
   }
-  memcpy (st->prev_orbit, cur, (size_t)nf*N*sizeof (double));
+
+  // Advance the (q + 1)-slot delay window; ingest pairs once a full pair is ready
+  if (dmd_delay_push (&st->delay, cur, st->x0)) {
+    for (int j = 0; j < nf; j++) {
+      const double * xj, * yj;
+      dmd_delay_pair (&st->delay, j, &xj, &yj);
+      _dmd_update_pair (st, xj, yj);
+    }
+    _dmd_compress_side (&st->rx, st->max_rank, Nd, st->cap, st->Qx, st->Gx, st->A, st->ry, true);
+    _dmd_compress_side (&st->ry, st->max_rank, Nd, st->cap, st->Qy, st->Gy, st->A, st->rx, false);
+  }
   free (cur);
 }
 
 // Least-squares complex projection c = argmin ||Phi c - x||_2 via normal equations
-static void _dmd_project_coeffs (const DmdState * st, const double * x,
-                                 double * cr, double * ci)
+static void _dmd_project_coeffs_vec (int r, size_t len,
+                                     const double * phi_re, const double * phi_im,
+                                     const double * x, double * cr, double * ci)
 {
-  int r = st->n_modes;
-  size_t N = st->N;
   double ** Gr = (double **) matrix_new (r, r, sizeof (double));
   double ** Gi = (double **) matrix_new (r, r, sizeof (double));
   double * br = qcalloc (r, double);
   double * bi = qcalloc (r, double);
 
   for (int a = 0; a < r; a++) {
-    const double * par = st->phi_re + (size_t)a*N;
-    const double * pai = st->phi_im + (size_t)a*N;
-    br[a] =  cblas_ddot ((int)N, par, 1, x, 1);
-    bi[a] = -cblas_ddot ((int)N, pai, 1, x, 1);
+    const double * par = phi_re + (size_t)a*len;
+    const double * pai = phi_im + (size_t)a*len;
+    br[a] =  cblas_ddot ((int)len, par, 1, x, 1);
+    bi[a] = -cblas_ddot ((int)len, pai, 1, x, 1);
     for (int b = a; b < r; b++) {
-      const double * pbr = st->phi_re + (size_t)b*N;
-      const double * pbi = st->phi_im + (size_t)b*N;
-      double gr = cblas_ddot ((int)N, par, 1, pbr, 1) + cblas_ddot ((int)N, pai, 1, pbi, 1);
-      double gi = cblas_ddot ((int)N, par, 1, pbi, 1) - cblas_ddot ((int)N, pai, 1, pbr, 1);
+      const double * pbr = phi_re + (size_t)b*len;
+      const double * pbi = phi_im + (size_t)b*len;
+      double gr = cblas_ddot ((int)len, par, 1, pbr, 1) + cblas_ddot ((int)len, pai, 1, pbi, 1);
+      double gi = cblas_ddot ((int)len, par, 1, pbi, 1) - cblas_ddot ((int)len, pai, 1, pbr, 1);
       Gr[a][b] = Gr[b][a] = gr;
       Gi[a][b] = gi; Gi[b][a] = -gi;
     }
@@ -373,15 +378,22 @@ static void _dmd_project_coeffs (const DmdState * st, const double * x,
   matrix_free (Gr); matrix_free (Gi);
 }
 
-// Reconstruct unit-norm Exact DMD spatial modes and continuous (sigma, freq)
+static void _dmd_project_coeffs (const DmdState * st, const double * x,
+                                 double * cr, double * ci)
+{
+  _dmd_project_coeffs_vec (st->n_modes, st->N, st->phi_re, st->phi_im, x, cr, ci);
+}
+
+// Reconstruct unit-norm Exact DMD modes (in embedded space Nd) and continuous (sigma, freq)
 static void _dmd_reconstruct_modes (DmdState * st, int r, int ry,
                                     const double * Qxr, double ** AGp,
-                                    double ** wr_vec, double ** wi_vec)
+                                    double ** wr_vec, double ** wi_vec,
+                                    double * psi_re, double * psi_im)
 {
-  size_t N = st->N;
+  size_t Nd = st->delay.Nd;
   for (int j = 0; j < r; j++) {
-    double * phr = st->phi_re + (size_t)j*N;
-    double * phi = st->phi_im + (size_t)j*N;
+    double * phr = psi_re + (size_t)j*Nd;
+    double * phi = psi_im + (size_t)j*Nd;
     double mu_abs = hypot (st->mu_re[j], st->mu_im[j]);
     if (mu_abs > 1e-12) {
       double inv_r, inv_i;
@@ -394,21 +406,21 @@ static void _dmd_reconstruct_modes (DmdState * st, int r, int ry,
         }
         double sr = cr*inv_r - ci*inv_i;
         double si = cr*inv_i + ci*inv_r;
-        const double * qa = st->Qy + (size_t)a*N;
-        cblas_daxpy ((int)N, sr, qa, 1, phr, 1);
-        cblas_daxpy ((int)N, si, qa, 1, phi, 1);
+        const double * qa = st->Qy + (size_t)a*Nd;
+        cblas_daxpy ((int)Nd, sr, qa, 1, phr, 1);
+        cblas_daxpy ((int)Nd, si, qa, 1, phi, 1);
       }
     }
     else {
       for (int a = 0; a < r; a++) {
-        const double * qa = Qxr + (size_t)a*N;
-        cblas_daxpy ((int)N, wr_vec[a][j], qa, 1, phr, 1);
-        cblas_daxpy ((int)N, wi_vec[a][j], qa, 1, phi, 1);
+        const double * qa = Qxr + (size_t)a*Nd;
+        cblas_daxpy ((int)Nd, wr_vec[a][j], qa, 1, phr, 1);
+        cblas_daxpy ((int)Nd, wi_vec[a][j], qa, 1, phi, 1);
       }
     }
-    double nrm = hypot (cblas_dnrm2 ((int)N, phr, 1), cblas_dnrm2 ((int)N, phi, 1));
+    double nrm = hypot (cblas_dnrm2 ((int)Nd, phr, 1), cblas_dnrm2 ((int)Nd, phi, 1));
     if (nrm > 0.)
-      for (size_t i = 0; i < N; i++) { phr[i] /= nrm; phi[i] /= nrm; }
+      for (size_t i = 0; i < Nd; i++) { phr[i] /= nrm; phi[i] /= nrm; }
 
     st->sig[j]  = log (max (mu_abs, 1e-30))/st->dt;
     st->freq[j] = atan2 (st->mu_im[j], st->mu_re[j])/(2.*pi*st->dt);
@@ -469,7 +481,7 @@ static void dmd_state_freeze (DmdState * st)
 
   st->dt = (st->n_dt > 0) ? (st->dt_sum/(double)st->n_dt) : 1.;
   int rx = st->rx, ry = st->ry;
-  size_t N = st->N;
+  size_t N = st->N, Nd = st->delay.Nd;
 
   // Truncate Gx to its leading r POD directions
   double ** Gsym = (double **) matrix_new (rx, rx, sizeof (double));
@@ -490,9 +502,9 @@ static void dmd_state_freeze (DmdState * st)
   }
 
   // Project X basis onto top-r POD directions: Qxr = Ux_r^T Qx
-  double * Qxr = qcalloc ((size_t)r*N, double);
+  double * Qxr = qcalloc ((size_t)r*Nd, double);
   cblas_dgemm (CblasRowMajor, CblasTrans, CblasNoTrans,
-               r, (int)N, rx, 1., Ux[0], rx, st->Qx, (int)N, 0., Qxr, (int)N);
+               r, (int)Nd, rx, 1., Ux[0], rx, st->Qx, (int)Nd, 0., Qxr, (int)Nd);
 
   // Form AGp = A Ux_r Gx_r^{-1} and reduced Koopman matrix K = (Qxr Qy^T) AGp
   double ** AGp = (double **) matrix_new (ry, r, sizeof (double));
@@ -505,7 +517,7 @@ static void dmd_state_freeze (DmdState * st)
   double ** Cxy = (double **) matrix_new (r, ry, sizeof (double));
   double ** K   = (double **) matrix_new (r, r,  sizeof (double));
   cblas_dgemm (CblasRowMajor, CblasNoTrans, CblasTrans,
-               r, ry, (int)N, 1., Qxr, (int)N, st->Qy, (int)N, 0., Cxy[0], ry);
+               r, ry, (int)Nd, 1., Qxr, (int)Nd, st->Qy, (int)Nd, 0., Cxy[0], ry);
   cblas_dgemm (CblasRowMajor, CblasNoTrans, CblasNoTrans,
                r, r, ry, 1., Cxy[0], ry, AGp[0], r, 0., K[0], r);
   matrix_free (Cxy);
@@ -521,11 +533,22 @@ static void dmd_state_freeze (DmdState * st)
   st->phi_re = qcalloc ((size_t)r*N, double);
   st->phi_im = qcalloc ((size_t)r*N, double);
 
+  // When delays > 1, fit amplitudes in delay space Nd and extract physical modes from block 0
+  double * psi_re = (st->delay.delays > 1) ? qcalloc ((size_t)r*Nd, double) : st->phi_re;
+  double * psi_im = (st->delay.delays > 1) ? qcalloc ((size_t)r*Nd, double) : st->phi_im;
+
   double ** wr_vec = (double **) matrix_new (r, r, sizeof (double));
   double ** wi_vec = (double **) matrix_new (r, r, sizeof (double));
   modal_eig_nonsym (r, K, st->mu_re, st->mu_im, wr_vec, wi_vec);
-  _dmd_reconstruct_modes (st, r, ry, Qxr, AGp, wr_vec, wi_vec);
-  _dmd_project_coeffs (st, st->x0, st->amp_re, st->amp_im);
+  _dmd_reconstruct_modes (st, r, ry, Qxr, AGp, wr_vec, wi_vec, psi_re, psi_im);
+  _dmd_project_coeffs_vec (r, Nd, psi_re, psi_im, st->x0, st->amp_re, st->amp_im);
+
+  if (st->delay.delays > 1) {
+    dmd_delay_extract_modes (r, N, Nd, psi_re, psi_im,
+                             st->phi_re, st->phi_im, st->amp_re, st->amp_im);
+    free (psi_re);
+    free (psi_im);
+  }
   _dmd_sort_modes_by_amp (st);
 
   free (evals); free (Qxr);

@@ -44,18 +44,18 @@ static inline void modal_reflect_frame (const double * src, double * dst,
                                  int axis, const double * signs)
 {
   size_t npts = (size_t)nx*(size_t)ny*(size_t)nz;
-  for (int f = 0; f < nfields; f++) {
-    double sgn = signs[f];
-    const double * sf = src + (size_t)f*npts;
-    double * df = dst + (size_t)f*npts;
+  for (int fi = 0; fi < nfields; fi++) {
+    double sgn = signs[fi];
+    const double * src_f = src + (size_t)fi*npts;
+    double * dst_f = dst + (size_t)fi*npts;
     for (int ix = 0; ix < nx; ix++) {
       int jx = (axis == 0) ? (nx - 1 - ix) : ix;
       for (int iy = 0; iy < ny; iy++) {
         int jy = (axis == 1) ? (ny - 1 - iy) : iy;
         for (int iz = 0; iz < nz; iz++) {
           int jz = (axis == 2) ? (nz - 1 - iz) : iz;
-          df[((size_t)jx*(size_t)ny + (size_t)jy)*(size_t)nz + (size_t)jz] =
-            sgn*sf[((size_t)ix*(size_t)ny + (size_t)iy)*(size_t)nz + (size_t)iz];
+          dst_f[((size_t)jx*(size_t)ny + (size_t)jy)*(size_t)nz + (size_t)jz] =
+            sgn*src_f[((size_t)ix*(size_t)ny + (size_t)iy)*(size_t)nz + (size_t)iz];
         }
       }
     }

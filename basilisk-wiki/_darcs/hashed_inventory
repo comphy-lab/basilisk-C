@@ -1,4 +1,4 @@
-pristine:93587c6e99494fd43f3c778afeb89f82ee67880584c228a5cba9e157ae28c596
+pristine:1cae06a9e1e0c88aaccbe4b441681813e33909294e78bb592687fc91b9d49cc5
 Starting with inventory:
 0000813987-628d164d39a1d82699a5748e94edf693e5eb9a9f95a23cdf237f7153776390af
 [TAG release-26-11-14
@@ -818,3 +818,28 @@ connorwm <connorwm@live.unc.edu>**20261205223155
  Ignore-this: d5f3b3fba9612b73ced836c26954fcbd957f3654a10dfed8ed95eadbd994574b372069aec87b0aa0
 ] 
 hash: 0000000783-65a19b8d384fdb11cd681715a367f31fa07f0bbdbf8bdd0fc6d6fb7f0b75f458
+[Ancienne page web du cours
+erbafdavid <david.fabre@imft.fr>**20261210111623
+ Ignore-this: ec4a86d2823c519fb6ee98872f723ba239611a03cdf7c93bbb65f56c349afa1186ace40f250936d
+] 
+hash: 0000017699-ac055153367949b79536492fabaa51a7c360d7fafd360e7e0b76d06e35d1c095
+[fix
+erbafdavid <david.fabre@imft.fr>**20261210111705
+ Ignore-this: 81d8cc9e6b93d9fc88af56ae8b203e5dee86a4045288c1849397cca447445571a61b420d695316db
+] 
+hash: 0000000482-9e7db7e45849d009a661d52cae2ff7ecf434c842c239fe93f760c57a8e2458a1
+[nouveau site
+erbafdavid <david.fabre@imft.fr>**20261210112009
+ Ignore-this: a57550b2062e56023de324bbf7e4e53e02d0cd5504477fd5df97401964952edbe6565d1d2e22a6f6
+] 
+hash: 0000017756-23ac8b8ea506adcdc5f3c99e3c75b505df77892182cd9d69de62dc964e70a5bf
+[acastillo/modal_analysis: add time-delay DMD and Faraday tests
+Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**20261210201034
+ Ignore-this: 13b0e2541a69feb89d5cf27657af399883753da5d19f30586cbfc5c5c2c508e743f774ffdb4c97aa
+] 
+hash: 0000044146-8a1fd864c6e62594b450f87dc66ff2e68e2897c83a09eb2a9cde5d801ac00201
+[acastillo/modal_analysis: fix sf macro collision in modal_reflect_frame
+Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**20261210213046
+ Ignore-this: ea807b00219888d1834bdbfa875737d650b953efa81c65ccc2965be9694c3f2b6f568a9022bdea77
+] 
+hash: 0000001537-6663676c55c24a4d38b15429a0ad4bfd03ef6e4406d7ffce2dbfc78365326f05

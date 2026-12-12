@@ -20,9 +20,11 @@ Online mini-batch Streaming Proper Orthogonal Decomposition
 
 **Description:**
 Online Streaming Dynamic Mode Decomposition ([Hemati et al. (2014)](#hemati2014))
-with Exact DMD modes ([Tu et al. (2014)](#tu2014)).
+with Exact DMD modes ([Tu et al. (2014)](#tu2014)) and optional time-delay
+(Hankel) embedding ([`dmd_delay.h`](dmd_delay.h),
+[Arbabi & Mezić (2017)](#arbabi2017)).
 
-**Examples:** [`karman_dmd.c`](tests/karman_dmd.c), [`capwave_dmd.c`](tests/capwave_dmd.c).
+**Examples:** [`karman_dmd.c`](tests/karman_dmd.c), [`capwave_dmd.c`](tests/capwave_dmd.c), [`faraday_dmd.c`](tests/faraday_dmd.c), [`faraday_hankel.c`](tests/faraday_hankel.c).
 
 ---
 
@@ -49,6 +51,18 @@ Works locally but not on Basilisk server.
 # References
 
 ~~~bib
+
+@article{arbabi2017,
+  title={Ergodic theory, dynamic mode decomposition, and computation of spectral properties of the Koopman operator},
+  author={Arbabi, Hassan and Mezi{\'c}, Igor},
+  journal={SIAM Journal on Applied Dynamical Systems},
+  volume={16},
+  number={4},
+  pages={2096--2126},
+  year={2017},
+  publisher={SIAM},
+  doi={10.1137/17M1125236}
+}
 
 @article{hemati2014,
   title={Dynamic mode decomposition for large and streaming datasets},

@@ -38,6 +38,8 @@ in fixed $O(N r_{\text{sub}})$ memory. Typical usage has two phases:
 * `reflect`: fit-only pair reflection axes (e.g. `"y"`, `"xy"`); uses `s.parity` or `s.v`.
 * `load`: optional `.dmd` checkpoint path to start directly in frozen projection/forecast mode.
 * `vti`: write ParaView `<file>.vti` spatial modes on save (default `true`).
+* `delays`: number of stacked time-delay frames $q \ge 1$ for Hankel DMD
+  ([Arbabi & Mezić (2017)](#arbabi2017)); `1` (default) is standard DMD.
 */
 
 trace
@@ -53,7 +55,8 @@ void output_dmd (scalar * list,
                  const char * reflect = NULL,
                  const char * load = NULL,
                  scalar mask = {-1},
-                 bool vti = true)
+                 bool vti = true,
+                 int delays = 1)
 {
   int nfields = list_len (list);
   if (nfields <= 0 || !file)
@@ -81,7 +84,7 @@ void output_dmd (scalar * list,
       coord b_dimless[2] = {{0, 0, 0}, {0, 0, 0}};
       memcpy (b_dimless, b, sizeof (b_dimless));
       st = dmd_state_create (file, dimension, nx, ny, nz, nfields, names,
-                             b_dimless, rank, max_rank, rho);
+                             b_dimless, rank, max_rank, rho, delays);
       st->write_vti = vti;
       free (names);
 
@@ -146,6 +149,18 @@ void output_dmd (scalar * list,
 # References
 
 ~~~bib
+
+@article{arbabi2017,
+  title={Ergodic theory, dynamic mode decomposition, and computation of spectral properties of the Koopman operator},
+  author={Arbabi, Hassan and Mezi{\'c}, Igor},
+  journal={SIAM Journal on Applied Dynamical Systems},
+  volume={16},
+  number={4},
+  pages={2096--2126},
+  year={2017},
+  publisher={SIAM},
+  doi={10.1137/17M1125236}
+}
 
 @article{hemati2014,
   title={Dynamic mode decomposition for large and streaming datasets},
