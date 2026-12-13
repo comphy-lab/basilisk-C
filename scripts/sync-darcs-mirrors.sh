@@ -113,6 +113,35 @@ darcs_cmd() {
     "$DARCS_BIN" "$@" </dev/null
 }
 
+drop_missing_upstream_patches() {
+  local target="$1" url="$2"
+  local attempt status output
+  local max_attempts=3
+
+  for ((attempt = 1; attempt <= max_attempts; attempt++)); do
+    if output="$(darcs_cmd obliterate --repodir "$target" --not-in-remote="$url" --all 2>&1)"; then
+      printf '%s\n' "$output"
+      return 0
+    else
+      status=$?
+    fi
+    printf '%s\n' "$output" >&2
+
+    # This Darcs diagnostic comes from remote identification during patch
+    # selection, before obliterate modifies the patch set or working files.
+    # Darcs 2.16.5 exits with status 2 for it; other Darcs releases use 1.
+    # Any other status, or any other diagnostic, is not retried.
+    if ((attempt == max_attempts || (status != 1 && status != 2))) ||
+      ! grep -Fxq "Not a repository: $url (OperationTimeout)" <<< "$output"; then
+      return "$status"
+    fi
+
+    printf 'sync-darcs-mirrors: transient Darcs timeout for %s, retrying (%s/%s)\n' \
+      "$url" "$((attempt + 1))" "$max_attempts" >&2
+    sleep "$((5 * attempt))" || return $?
+  done
+}
+
 resolve_mirror() {
   local name="$1"
   case "$name" in
@@ -279,6 +308,7 @@ sync_existing_hashed() {
   local name="$1"
   local url="$2"
   local target="$3"
+  local pull_output
 
   [[ ! -L "$target/_darcs" ]] || die "refusing symlink $target/_darcs"
   assert_whitelisted_target "$target"
@@ -290,12 +320,18 @@ sync_existing_hashed() {
   remove_darcs_backups "$target"
   discard_darcs_unrevert "$target"
   printf 'sync-darcs-mirrors: dropping patches not in %s from %s\n' "$url" "$target"
-  if ! darcs_cmd obliterate --repodir "$target" --not-in-remote="$url" --all; then
+  if ! drop_missing_upstream_patches "$target" "$url"; then
     die "darcs obliterate of patches not on $url failed for $target"
   fi
   printf 'sync-darcs-mirrors: pulling %s into existing %s\n' "$url" "$target"
-  if ! darcs_cmd pull --repodir "$target" --all --dont-allow-conflicts "$url"; then
+  if ! pull_output="$(darcs_cmd pull --repodir "$target" --all --dont-allow-conflicts --standard-verbosity "$url" 2>&1)"; then
+    printf '%s\n' "$pull_output" >&2
     die "darcs pull failed for $name ($url)"
+  fi
+  printf '%s\n' "$pull_output"
+  # Darcs can skip conflicting patches and still exit successfully.
+  if grep -Fxq 'Skipping some patches which would cause conflicts.' <<< "$pull_output"; then
+    die "darcs pull skipped conflicting patches for $name ($url)"
   fi
   if ! darcs_cmd revert --repodir "$target" --all; then
     die "darcs revert after pull failed for $target"
