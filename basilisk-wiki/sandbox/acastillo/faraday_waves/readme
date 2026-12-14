@@ -1,0 +1,45 @@
+# Faraday Waves
+
+3D Faraday wave simulations in the glycerine–water fluid of
+[Edwards & Fauve (1994)](#edwards1994), comparing multilayer and two-phase VOF
+solvers using submerged bathymetry wells.
+
+## Cases
+
+### Multilayer ([`layered/`](layered/))
+
+Uses [`acastillo/layered/viscous_surface.h`](../layered/viscous_surface.h):
+
+- [`square.c`](layered/square.c) — periodic square lattice
+- [`annulus.c`](layered/annulus.c) — submerged annular channel
+- [`circle.c`](layered/circle.c) — submerged circular well (4:5 $Q$-pattern)
+- [`france.c`](layered/france.c) — submerged France well (4:5 $Q$-pattern)
+
+### Two-phase VOF ([`vof/`](vof/))
+
+Uses [`acastillo/grid/octree.h`](../grid/readme),
+[`acastillo/poisson/poisson.h`](../poisson/readme), and
+[`embed.h`](/src/embed.h):
+
+- [`square.c`](vof/square.c) — periodic square lattice
+- [`annulus.c`](vof/annulus.c) — submerged annular channel
+- [`circle.c`](vof/circle.c) — submerged circular well (4:5 $Q$-pattern)
+
+## See also
+
+- [Viscous free-surface multilayer extensions](../layered/readme)
+- [Faraday Hankel DMD examples](../modal_analysis/readme)
+
+## References
+
+~~~bib
+@article{edwards1994,
+  title={Patterns and quasi-patterns in the Faraday experiment},
+  author={Edwards, W. Stuart and Fauve, St{\'e}phan},
+  journal={Journal of Fluid Mechanics},
+  volume={278},
+  pages={123--148},
+  year={1994},
+  doi={10.1017/S0022112094003642}
+}
+~~~

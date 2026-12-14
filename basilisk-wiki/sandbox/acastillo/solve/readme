@@ -1,0 +1,41 @@
+/**
+# Multigrid Linear Stencil Solver (`solve.h`) for Multi-Layer & GPU Grids
+
+Drop-in replacement for upstream [`src/solve.h`](/src/solve.h) that completes
+multi-layer (`LAYERS`, `a.block == nl`) and GPU (`-DSTRICT_GPU=1`) support in
+the [`solve()`](solve.h#solve) macro while remaining 100% backward-compatible
+with 1-layer (`a.block == 1`) fields.
+
+## Summary of Changes vs. Upstream `src/solve.h`
+
+1. **Multi-layer (`LAYERS`) block support (`a.block == nl`)**:
+   * Replaces 1-layer `scalar _res[], _da[]; scalar_clone (_da, a);` (which
+     aborts on `assert (clone.block == src.block)` when `a.block > 1`) with
+     `list_clone ({a})`, and wraps both residual loops and the relaxation loop
+     in `foreach_blockf (a)` (completing the `foreach_blockf` loops already
+     present on lines 115, 119, and 148 of `src/solve.h`).
+   * Solves all `nl` layers simultaneously in a single zero-copy call
+     (`_layer == 0`), preserving 2D/3D vector normal/tangential wall boundary
+     conditions (`u.n`, `u.t`) across every layer.
+2. **GPU & OpenMP red-black Gauss--Seidel relaxation**:
+   * Adds the `#if GAUSS_SEIDEL || _GPU` red-black parity loop with
+     `point.i == 0 ||` (entering `qcc`'s compile-time stencil pre-pass under
+     `LAYERS` while keeping real cells race-free even at `minlevel = 0` on
+     multi-root `dimensions()` GPU grids).
+3. **Ghost-cell synchronization alignment**:
+   * Matches `mg_cycle()`'s `boundary_level ({_da}, ...)` placement, avoiding
+     one redundant boundary sync per multigrid level per V-cycle.
+
+## Usage
+
+~~~c
+#include "acastillo/solve/solve.h"
+~~~
+
+### Verification Test
+
+* [tests/test_solve_hdiff.c](tests/test_solve_hdiff.c): 2D multi-layer (`nl = 4`) implicit
+  horizontal diffusion of a 2-component velocity vector `u = {u.x, u.y}` with
+  distinct layer thicknesses $h_l$ and wavenumbers $k_l$ on both a 4-wall
+  free-slip box and a doubly-periodic domain (CPU and CUDA FP64 `-DSTRICT_GPU=1`).
+*/

@@ -169,7 +169,7 @@ separately when forming a flux.
 macro to work within a foreach_dimension().
 */
 
-#define nh_face_coefficients(point, i, Cb, Ct, Db, Dt) do {           \
+#define nh_face_coefficients(point, i, Cb, Ct, Db, Dt) do {            \
   double _nh_zL = zb[i-1];                                             \
   double _nh_zR = zb[i];                                               \
   foreach_layer() {                                                    \
@@ -185,16 +185,11 @@ macro to work within a foreach_dimension().
       Ct[point.l] = (- h[i-1] - _nh_st)*_nh_scale;                    \
       Db[point.l] = (  h[i]   + _nh_sb)*_nh_scale;                    \
       Dt[point.l] = (  h[i]   - _nh_st)*_nh_scale;                    \
-      _nh_zL += h[i-1];                                               \
-      _nh_zR += h[i];                                                 \
     }                                                                 \
-    else {                                                            \
-      /* The face is absent from the operator. */                \
-      Cb[point.l] = 0.;                                               \
-      Ct[point.l] = 0.;                                               \
-      Db[point.l] = 0.;                                               \
-      Dt[point.l] = 0.;                                               \
-    }                                                                 \
+    else                                                              \
+      Cb[point.l] = Ct[point.l] = Db[point.l] = Dt[point.l] = 0.;     \
+    _nh_zL += h[i-1];                                                 \
+    _nh_zR += h[i];                                                   \
   }                                                                   \
 } while (0)
 
@@ -390,23 +385,31 @@ static void nh_thomas_solve (const double * lower,
   }
 }
 
-static void relax_nh (scalar * pl, scalar * rhsl, int lev,
-                    void * data)
+static void relax_nh (scalar * phil, scalar * rhsl, int lev, void * data)
 {
-  scalar p = pl[0], eta = pl[1];
-  scalar rhs = rhsl[0], surface_rhs = rhsl[1];
-
+  scalar phi = phil[0], rhs = rhsl[0];
+  scalar eta = phil[1], rhs_eta = rhsl[1];
   face vector alpha = *((vector *)data);
 
-
-foreach_level_or_leaf (lev) {
+#if  GAUSS_SEIDEL || _GPU
+  for (int parity = 0; parity < 2; parity++) {
+    foreach_level_or_leaf (lev)
+#if dimension == 1
+      if (level == 0 || (point.i + parity) % 2)
+#else
+      if (level == 0 || ((point.i + point.j + parity) % 2))
+#endif
+#else
+  foreach_level_or_leaf (lev)
+#endif
+  {
     double lower[nl], diagonal[nl], upper[nl];
     double base_phi[nl], p0[nl], pc[nl], rphi[nl];
     bool active[nl];
 
     for (int l = 0; l < nl; l++) {
       active[l] = h[0,0,l] > dry;
-      p[0,0,l] = 0.;
+      phi[0,0,l] = 0.;
 
       lower[l] = 0.;
       upper[l] = 0.;
@@ -462,15 +465,15 @@ foreach_level_or_leaf (lev) {
       double divq_base = 0.;
 
       for (int l = 0; l < nl; l++) {
-        double aboveL = l + 1 < nl ? p[-1,0,l+1] : 0.;
-        double aboveR = l + 1 < nl ? p[1,0,l+1]  : 0.;
+        double aboveL = l + 1 < nl ? phi[-1,0,l+1] : 0.;
+        double aboveR = l + 1 < nl ? phi[1,0,l+1]  : 0.;
 
         /* Pressure fluxes containing only neighboring columns. */
 
         double qpL = gmetric (0)*hf.x[0,0,l]*
-          (CbL[l]*p[-1,0,l] + CtL[l]*aboveL);
+          (CbL[l]*phi[-1,0,l] + CtL[l]*aboveL);
         double qpR = gmetric (1)*hf.x[1,0,l]*
-          (DbR[l]*p[1,0,l] + DtR[l]*aboveR);
+          (DbR[l]*phi[1,0,l] + DtR[l]*aboveR);
 
         divq_base += qpR - qpL;
 
@@ -561,13 +564,16 @@ foreach_level_or_leaf (lev) {
     double denominator = d_eta - r_pc;
     assert (fabs (denominator) > 0.);
 
-    double new_eta =
-      (surface_rhs[] - base_eta - r_p0)/denominator;
+    double new_eta = (rhs_eta[] - base_eta - r_p0)/denominator;
 
     for (int l = 0; l < nl; l++)
-      p[0,0,l] = active[l] ? p0[l] - new_eta*pc[l] : 0.;
+      phi[0,0,l] = active[l] ? p0[l] - new_eta*pc[l] : 0.;
     eta[] = new_eta;
   }
+#if GAUSS_SEIDEL || _GPU
+  boundary_level (phil, lev);
+  }
+#endif
 }
 
 /**

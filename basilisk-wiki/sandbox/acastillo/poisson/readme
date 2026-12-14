@@ -25,9 +25,18 @@ CPU serial, OpenMP, CPU MPI, 1× GPU, and Multi-GPU MPI.
      problems; for singular pure-Neumann/periodic operators with
      $|\bar{b}| > 10^{-14}$, projects $b \mapsto b - \bar{b}$ onto
      $\operatorname{Range}(A) = \mathbf{1}^\perp$.
-3. **3D `level == 0` red-black parity fix (`relax`)**:
-   * Removes `level == 0 ||` from the 3D red-black parity guard, fixing a
-     parallel write-race on multi-root GPU grids.
+3. **Multi-root `level == 0` red-black parity & stencil pre-pass fix (`relax`)**:
+   * Replaces upstream `level == 0 ||` with `point.i == 0 ||` in the 2D/3D
+     red-black parity guard: enters `qcc`'s compile-time stencil pre-pass
+     (`Point point = {0} => point.i == 0`) at `parity == 0` (required when
+     `LAYERS` `.block` attributes are used on GPU), while remaining `false` on
+     every real cell (`point.i >= GHOSTS >= 1`) so multi-root `level == 0` GPU
+     relaxation stays race-free.
+4. **Native multi-layer (`LAYERS`) block support (`relax`, `residual`)**:
+   * Wraps the `relax()` and `residual()` loops in `foreach_blockf (b)` (matching
+     `mg_cycle()`), enabling simultaneous zero-copy `nl`-layer solves when
+     `a.block == nl && b.block == nl` while preserving 1-layer (`b.block == 1`)
+     calls (`coarse_pcg` and `is_singular` remain active for `block == 1`).
 
 ## Usage
 

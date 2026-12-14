@@ -1074,7 +1074,7 @@ void hash_external (Adler32Hash * hash, const External * g, const ForeachData * 
     bool boundary = is_boundary_attribute (g);
     for (scalar s in baseblock)
       if (g->name[0] != '.' || (!boundary && s.gpu.index) ||
-          (boundary && (s.stencil.io & s_output))) {
+          (boundary && (s.gpu.bc || (s.stencil.io & s_output)))) {
 	void * ptr = g->name[0] != '.' ? g->pointer :
 	  *((void **)(((char *) &_attribute[s.i]) + g->nd));
 	if (ptr) {
@@ -1262,7 +1262,7 @@ char * external_write (char * fs, const External * g, const ForeachData * loop,
           void * func = *((void **)(data + g->nd));
           if (func) {
             External * f = _get_function ((long) func);
-            if (!f->used && (!boundary || (s.stencil.io & s_output))) {
+            if (!f->used && (!boundary || s.gpu.bc || (s.stencil.io & s_output))) {
               f->used = true;
               char * args = is_void_function (f->data) ? " args,0" : " args";
               if (!expr)
@@ -1856,7 +1856,7 @@ The `stored` attibute tracks where the up-to-date field is stored:
 
 attribute {
   struct {
-    int stored, index;
+    int stored, index, bc;
     unsigned int mpi_clean;
   } gpu;
 }
@@ -1931,7 +1931,7 @@ static External * merge_external (External * externals, External ** end, Externa
     bool boundary = is_boundary_attribute (g);
     for (scalar s in baseblock)
       if (g->name[0] != '.' || (!boundary && s.gpu.index) ||
-          (boundary && (s.stencil.io & s_output))) {
+          (boundary && (s.gpu.bc || (s.stencil.io & s_output)))) {
 	void * ptr = g->name[0] != '.' ? g->pointer :
 	  *((void **)(((char *) &_attribute[s.i]) + g->nd));
 	if (ptr) {
@@ -2456,7 +2456,7 @@ static Shader * setup_shader (ForeachData * loop, const RegionParameters * regio
   }
 
   for (scalar s in baseblock)
-    s.gpu.index = 0;
+    s.gpu.index = 0, s.gpu.bc = 0;
   int index = 1;
   for (scalar s in baseblock)
     if (((s.stencil.io & s_input) || (s.stencil.io & s_output)) && !s.gpu.index) {
@@ -2475,34 +2475,45 @@ static Shader * setup_shader (ForeachData * loop, const RegionParameters * regio
 	    c.gpu.index = index++;
       }
     }
-  for (scalar s in loop->dirty) {
+#if _MPI
+  int wmask = mpi_wall_mask ();
+#endif
+  for (scalar d in loop->dirty) {
 #if PRINTBOUNDARY
     fprintf (stderr, "%s:%d: dirty: %s:%s%s index: %d\n",
-             loop->fname, loop->line, s.name,
-             (s.stencil.io & s_input) ? " input" : "",
-             (s.stencil.io & s_output) ? " output" : "",
-             s.gpu.index);
+             loop->fname, loop->line, d.name,
+             (d.stencil.io & s_input) ? " input" : "",
+             (d.stencil.io & s_output) ? " output" : "",
+             d.gpu.index);
 #endif
+    vector v = d.v;
+    for (scalar s in baseblock)
+      if (s.i == d.i || (v.x.i >= 0 && (s.i == v.x.i || s.i == v.y.i
+#if dimension == 3
+                                        || s.i == v.z.i
+#endif
+                                        ))) {
+        s.gpu.bc = 1;
 #if _MPI
-    int wmask = mpi_wall_mask ();
-    s.boundary_left   = (wmask & 1) ? s.boundary[left]   : NULL;
-    s.boundary_right  = (wmask & 2) ? s.boundary[right]  : NULL;
-    s.boundary_bottom = (wmask & 4) ? s.boundary[bottom] : NULL;
-    s.boundary_top    = (wmask & 8) ? s.boundary[top]    : NULL;
+        s.boundary_left   = (wmask & 1) ? s.boundary[left]   : NULL;
+        s.boundary_right  = (wmask & 2) ? s.boundary[right]  : NULL;
+        s.boundary_bottom = (wmask & 4) ? s.boundary[bottom] : NULL;
+        s.boundary_top    = (wmask & 8) ? s.boundary[top]    : NULL;
 # if dimension == 3
-    s.boundary_back   = (wmask & 16) ? s.boundary[back]  : NULL;
-    s.boundary_front  = (wmask & 32) ? s.boundary[front] : NULL;
+        s.boundary_back   = (wmask & 16) ? s.boundary[back]  : NULL;
+        s.boundary_front  = (wmask & 32) ? s.boundary[front] : NULL;
 # endif
 #else
-    s.boundary_left   = s.boundary[left];
-    s.boundary_right  = s.boundary[right];
-    s.boundary_top    = s.boundary[top];
-    s.boundary_bottom = s.boundary[bottom];
+        s.boundary_left   = s.boundary[left];
+        s.boundary_right  = s.boundary[right];
+        s.boundary_top    = s.boundary[top];
+        s.boundary_bottom = s.boundary[bottom];
 # if dimension == 3
-    s.boundary_front  = s.boundary[front];
-    s.boundary_back   = s.boundary[back];
+        s.boundary_front  = s.boundary[front];
+        s.boundary_back   = s.boundary[back];
 # endif
 #endif
+      }
   }
   
   /**
@@ -2705,7 +2716,9 @@ static void gpu_periodic_face_bc (scalar * dirty, int level)
       if (level > 0) {
 	int l = level - 1;
 	foreach_level (l) {
-	  if (dir == 1 && point.i == GHOSTS)
+	  if (point.i == 0)
+	    s[] = s[];
+	  else if (dir == 1 && point.i == GHOSTS)
 	    foreach_blockf (s)
 	      s[bc_period_x,0,0] = s[];
 	  else if (dir == 2 && point.j == GHOSTS)
@@ -2721,7 +2734,9 @@ static void gpu_periodic_face_bc (scalar * dirty, int level)
       else
 #endif // shift_level
 	foreach () {
-	  if (dir == 1 && point.i == GHOSTS)
+	  if (point.i == 0)
+	    s[] = s[];
+	  else if (dir == 1 && point.i == GHOSTS)
 	    foreach_blockf (s)
 	      s[bc_period_x,0,0] = s[];
 	  else if (dir == 2 && point.j == GHOSTS)

@@ -24,7 +24,7 @@ with Exact DMD modes ([Tu et al. (2014)](#tu2014)) and optional time-delay
 (Hankel) embedding ([`dmd_delay.h`](dmd_delay.h),
 [Arbabi & Mezić (2017)](#arbabi2017)).
 
-**Examples:** [`karman_dmd.c`](tests/karman_dmd.c), [`capwave_dmd.c`](tests/capwave_dmd.c), [`faraday_dmd.c`](tests/faraday_dmd.c), [`faraday_hankel.c`](tests/faraday_hankel.c).
+**Examples:** [`karman_dmd.c`](tests/karman_dmd.c), [`capwave_dmd.c`](tests/capwave_dmd.c), [`faraday_dmd.c`](tests/faraday_dmd.c), [`faraday_hankel.c`](tests/faraday_hankel.c), [`faraday_layered_hankel.c`](tests/faraday_layered_hankel.c), [`faraday_layered_3d_hankel.c`](tests/faraday_layered_3d_hankel.c).
 
 ---
 

@@ -29,6 +29,8 @@ cases](/src/test/README#running-and-creating-test-cases-and-examples).
 
 # Bugs
 
+* [Modifying a single component of a vector field applies wrong `top`/`bottom` BCs on GPU](gpu_vector_component_bc.c)
+* [`implicit_horizontal_diffusion()` fails for `nl > 1` in multilayer solver](layered_implicit_hdiff.c)
 * [`apply_bc()` zeroes out boundary values of `vertex scalar` fields on GPU](gpu_vertex_scalar_bc_zero.c)
 * [Periodic `face vector` normal components are not wrapped on GPU](gpu_periodic_face_bc.c)
 * [`libbuda.a` and `libgpu.a` hardcode FP32 (`SINGLE_PRECISION`), breaking `DOUBLE_PRECISION=1`](cuda_fp64_abi_and_reset.c)

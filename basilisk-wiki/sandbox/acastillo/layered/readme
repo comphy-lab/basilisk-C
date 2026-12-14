@@ -1,0 +1,20 @@
+/**
+# Viscous Extensions for the Multilayer Solver (`layered/`)
+
+Extensions to [`src/layered/`](/src/layered/) for viscous capillary--gravity
+and Faraday waves in 2D $(x, z)$ and 3D $(x, y, z)$.
+
+## Headers
+
+* [`horizontal_diffusion.h`](horizontal_diffusion.h): Multi-layer
+  `implicit_horizontal_diffusion()` built on
+  [`acastillo/solve/solve.h`](../solve/solve.h).
+* [`viscous_surface.h`](viscous_surface.h): Linearized viscous free-surface
+  boundary conditions (horizontal diffusion, zero tangential stress,
+  incompressibility, and normal viscous stress).
+
+## Examples
+
+* [`tests/faraday_kumar_1d.c`](tests/faraday_kumar_1d.c): Linear 1D Faraday
+  wave growth rate against Kumar (1996, Fig. 1).
+*/

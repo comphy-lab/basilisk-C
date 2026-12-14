@@ -93,7 +93,8 @@ void mg_cycle (scalar * a, scalar * res, scalar * da,
     We then apply homogeneous boundary conditions and do several
     iterations of the relaxation function to refine the initial guess. */
 
-    bool use_pcg = (l == minlevel && NITERCOARSE > 0 && relax_fn == relax);
+    scalar da0 = da[0], res0 = res[0];
+    bool use_pcg = (l == minlevel && NITERCOARSE > 0 && relax_fn == relax && da0.block == 1 && res0.block == 1);
 #if EMBED
     if (use_pcg && ((struct Poisson *) data)->embed_flux)
       use_pcg = false;
@@ -300,7 +301,7 @@ static void relax (scalar * al, scalar * bl, int l, void * data)
   reuse. */
   
 #if JACOBI
-  scalar c[];
+  scalar c = b.block > 1 ? new_block_scalar ("c", "", b.block) : new_scalar ("c");
 #else
   scalar c = a;
 #endif
@@ -314,9 +315,9 @@ static void relax (scalar * al, scalar * bl, int l, void * data)
   for (int parity = 0; parity < 2; parity++)
     foreach_level_or_leaf (l, nowarning)
 #if dimension == 2
-      if (((point.i + parity) % 2) != (point.j % 2))
+      if (point.i == 0 || ((point.i + parity) % 2) != (point.j % 2))
 #elif dimension == 3
-      if ((point.i + point.j + point.k + parity) % 2)
+      if (point.i == 0 || ((point.i + point.j + point.k + parity) % 2))
 #endif
 #else
   foreach_level_or_leaf (l, nowarning)
@@ -327,22 +328,24 @@ static void relax (scalar * al, scalar * bl, int l, void * data)
     We use the face values of $\alpha$ to weight the gradients of the
     5-points Laplacian operator. We get the relaxation function. */
 
-    double n = - sq(Delta)*b[], d = - lambda[]*sq(Delta);
-    foreach_dimension() {
-      n += alpha.x[1]*a[1] + alpha.x[]*a[-1];
-      d += alpha.x[1] + alpha.x[];
-    }
+    foreach_blockf (b) {
+      double n = - sq(Delta)*b[], d = - lambda[]*sq(Delta);
+      foreach_dimension() {
+	n += alpha.x[1]*a[1] + alpha.x[]*a[-1];
+	d += alpha.x[1] + alpha.x[];
+      }
 #if EMBED
-    if (p->embed_flux) {
-      double c, e = p->embed_flux (point, a, alpha, &c);
-      n -= c*sq(Delta);
-      d += e*sq(Delta);
-    }
-    if (!d)
-      c[] = 0., b[] = 0.;
-    else
+      if (p->embed_flux) {
+	double c, e = p->embed_flux (point, a, alpha, &c);
+	n -= c*sq(Delta);
+	d += e*sq(Delta);
+      }
+      if (!d)
+	c[] = 0., b[] = 0.;
+      else
 #endif // EMBED
-      c[] = n/d;
+	c[] = n/d;
+    }
   }
 
   /**
@@ -350,16 +353,21 @@ static void relax (scalar * al, scalar * bl, int l, void * data)
   
 #if JACOBI
   foreach_level_or_leaf (l)
-    a[] = (a[] + 2.*c[])/3.;
+    foreach_blockf (b)
+      a[] = (a[] + 2.*c[])/3.;
+  delete ({c});
 #endif
   
 #if TRASH
-  scalar a1[];
+  scalar a1 = b.block > 1 ? new_block_scalar ("a1", "", b.block) : new_scalar ("a1");
   foreach_level_or_leaf (l)
-    a1[] = a[];
+    foreach_blockf (b)
+      a1[] = a[];
   trash ({a});
   foreach_level_or_leaf (l)
-    a[] = a1[];
+    foreach_blockf (b)
+      a[] = a1[];
+  delete ({a1});
 #endif
 }
 
@@ -377,38 +385,42 @@ static double residual (scalar * al, scalar * bl, scalar * resl, void * data)
   double maxres = 0.;
 #if TREE
   /* conservative coarse/fine discretisation (2nd order) */
-  face vector g[];
+  face vector g = b.block > 1 ? new_block_face_vector ("g", b.block) : new_face_vector ("g");
   foreach_face()
-    g.x[] = alpha.x[]*face_gradient_x (a, 0);
-  foreach (reduction(max:maxres), nowarning) {
-    res[] = b[] - lambda[]*a[];
-    foreach_dimension()
-      res[] -= (g.x[1] - g.x[])/Delta;
+    foreach_blockf (b)
+      g.x[] = alpha.x[]*face_gradient_x (a, 0);
+  foreach (reduction(max:maxres), nowarning)
+    foreach_blockf (b) {
+      res[] = b[] - lambda[]*a[];
+      foreach_dimension()
+	res[] -= (g.x[1] - g.x[])/Delta;
 #if EMBED
-    if (p->embed_flux) {
-      double c, e = p->embed_flux (point, a, alpha, &c);
-      res[] += c + e*a[];
-    }
+      if (p->embed_flux) {
+	double c, e = p->embed_flux (point, a, alpha, &c);
+	res[] += c + e*a[];
+      }
 #endif // EMBED    
-    if (fabs (res[]) > maxres)
-      maxres = fabs (res[]);
-  }
+      if (fabs (res[]) > maxres)
+	maxres = fabs (res[]);
+    }
+  delete ((scalar *){g});
 #else // !TREE
   /* "naive" discretisation (only 1st order on trees) */
-  foreach (reduction(max:maxres), nowarning) {
-    res[] = b[] - lambda[]*a[];
-    foreach_dimension()
-      res[] += (alpha.x[0]*face_gradient_x (a, 0) -
-		alpha.x[1]*face_gradient_x (a, 1))/Delta;  
+  foreach (reduction(max:maxres), nowarning)
+    foreach_blockf (b) {
+      res[] = b[] - lambda[]*a[];
+      foreach_dimension()
+	res[] += (alpha.x[0]*face_gradient_x (a, 0) -
+		  alpha.x[1]*face_gradient_x (a, 1))/Delta;  
 #if EMBED
-    if (p->embed_flux) {
-      double c, e = p->embed_flux (point, a, alpha, &c);
-      res[] += c + e*a[];
-    }
+      if (p->embed_flux) {
+	double c, e = p->embed_flux (point, a, alpha, &c);
+	res[] += c + e*a[];
+      }
 #endif // EMBED
-    if (fabs (res[]) > maxres)
-      maxres = fabs (res[]);
-  }
+      if (fabs (res[]) > maxres)
+	maxres = fabs (res[]);
+    }
 #endif // !TREE
   return maxres;
 }
@@ -581,7 +593,7 @@ mgstats poisson (scalar a, scalar b,
   solution rather than stalling at a constant residual floor. */
 
   int l0 = min (max (1, minlevel), grid->maxdepth);
-  bool singular = is_singular (a, alpha, lambda, l0);
+  bool singular = (a.block == 1 && b.block == 1) && is_singular (a, alpha, lambda, l0);
   scalar rhs = b;
   scalar bc[];
   if (singular) {

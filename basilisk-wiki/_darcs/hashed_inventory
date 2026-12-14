@@ -1,4 +1,4 @@
-pristine:1cae06a9e1e0c88aaccbe4b441681813e33909294e78bb592687fc91b9d49cc5
+pristine:38ea0eaec706f2d8e707c4f9bc32ff74d23f26b1f004a54f89fb26f5ba3829e9
 Starting with inventory:
 0000813987-628d164d39a1d82699a5748e94edf693e5eb9a9f95a23cdf237f7153776390af
 [TAG release-26-11-14
@@ -843,3 +843,43 @@ Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**2026121021304
  Ignore-this: ea807b00219888d1834bdbfa875737d650b953efa81c65ccc2965be9694c3f2b6f568a9022bdea77
 ] 
 hash: 0000001537-6663676c55c24a4d38b15429a0ad4bfd03ef6e4406d7ffce2dbfc78365326f05
+[acastillo/poisson: add multi-layer block support and GPU stencil pre-pass guard
+Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**20261212153922
+ Ignore-this: c886840b4c46df2774cdc4b2576ef144084627d77e316f5951e73452780f83e626f0aac7a1e5d8d2
+] 
+hash: 0000005864-15345bcad28ddb69d6b7196b2ad046e56cb6a6e35887e5b3c28e5df782943453
+[acastillo/grid/gpu: bind sibling vector component BCs and fix layered periodic face pre-pass
+Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**20261212161142
+ Ignore-this: c669062a2d1da49ba954e0b92c774e36e1469c07f4f8ce9e8ac7bd426f69bf8dc2efbf42e66ca15d
+] 
+hash: 0000003902-558451ad8ee44fa4444a857ecbc0b1a6590d4634465bf94e0aa55f263aa7f99f
+[sandbox/bugs: report GPU single-component vector BC and multilayer implicit_horizontal_diffusion bugs
+Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**20261212162608
+ Ignore-this: ea6271b8d5e324605e730a75558c7ae7b68b4461fc4421ec54bab254256b31cfa85cbec867d76594
+] 
+hash: 0000003456-4489aad661ed8d1bed8256c7cae5106996db06c241718553df9ece79740921a1
+[acastillo/solve: add multi-layer and GPU-compatible solve.h with 2D diffusion test
+Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**20261212165746
+ Ignore-this: 203356472c36ff04dacb251e6e2af946acdd727b8272b94c03eb311a4f03c11c10354c765a83c821
+] 
+hash: 0000014794-f75774459c934c895fa9e337254d7d399868c2e63862b98da69b0e8058124086
+[acastillo/layered: add horizontal_diffusion.h, viscous_surface.h, and 1D Kumar Faraday verification
+Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**20261213105727
+ Ignore-this: 1e2b52eb52e183a96040f34f717368d55f7359a2e57fd4d488c7a8a800b5f342cc2498ad1d3b9fb
+] 
+hash: 0000012975-a2af37d51ae8da01771d3fb96e0e87d32d68168da6a49bc2192439441c8b7b91
+[acastillo/modal_analysis: add 1D and 3D multilayer Faraday Hankel DMD examples
+Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**20261213105729
+ Ignore-this: 48824ea1656a071c936209ff0d861477dbf2682ed3aa9a44baf094e0434cda0fdf970e2c9b09555
+] 
+hash: 0000025166-dd9687cef2ee09879c0557992eaca87d1b4552ae16a5604558885ff0aa1878af
+[hugo's fix for gauss-seidel
+Bruno Deremble <bruno.deremble@cnrs.fr>**20261213191923
+ Ignore-this: b5370cba9c67e92e32b0a831096b7f3784339dece120b452894ff5af7bd02712dad06093deaa909f
+] 
+hash: 0000003363-aeb9afc55cdd363283b74a3836fccb70bb27289d69cb79b00ce2d7a6ac16ab77
+[acastillo/faraday_waves: reorganize into unified layered/ and vof/ submerged-well suites
+Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**20261213210103
+ Ignore-this: 624a20e3a977648935280ae435bf085fc2fa118ee302f31e7fb7f883f370e69f666681174d114e13
+] 
+hash: 0002317741-66c66bb6cba2651bcec2401a39916fc36f1e2c7e6e47a9757ecb1f7646337bdc
