@@ -28,7 +28,7 @@ See also [how to create test
 cases](/src/test/README#running-and-creating-test-cases-and-examples).  
 
 # Bugs
-
+* [Ghost cells are not refreshed during relaxation cycle when using red-black Gauss Seidel relaxation in the layered solver](ghost_refresh_cpu.c)
 * [Modifying a single component of a vector field applies wrong `top`/`bottom` BCs on GPU](gpu_vector_component_bc.c)
 * [`implicit_horizontal_diffusion()` fails for `nl > 1` in multilayer solver](layered_implicit_hdiff.c)
 * [`apply_bc()` zeroes out boundary values of `vertex scalar` fields on GPU](gpu_vertex_scalar_bc_zero.c)

@@ -1,4 +1,4 @@
-pristine:38ea0eaec706f2d8e707c4f9bc32ff74d23f26b1f004a54f89fb26f5ba3829e9
+pristine:57678a29a1fd33fdbb20dc83fd2d0b0e1173fdea01e2931470626addf44de173
 Starting with inventory:
 0000813987-628d164d39a1d82699a5748e94edf693e5eb9a9f95a23cdf237f7153776390af
 [TAG release-26-11-14
@@ -883,3 +883,18 @@ Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**2026121321010
  Ignore-this: 624a20e3a977648935280ae435bf085fc2fa118ee302f31e7fb7f883f370e69f666681174d114e13
 ] 
 hash: 0002317741-66c66bb6cba2651bcec2401a39916fc36f1e2c7e6e47a9757ecb1f7646337bdc
+[acastillo/layered: add Lamb (1932) viscous wave test and fix horizontal_diffusion.h dimensions
+Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**20261214125840
+ Ignore-this: 8c7eac501fbb78d7e5db9ea3e6bc5c1c3554a06a9dc7bc097dde1278277f05a48b776253969aceb8
+] 
+hash: 0000006870-e171369e00b4030884ba245c9397bdc0114595ea27389212d78842ed2844cc31
+[Added bug 'ghost_refresh_cpu.c'
+hugoj <hugo.jacquet.work@gmail.com>**20261214132541
+ Ignore-this: 729f09f35fd05c52043afde791cd1467bea673b8c1446ddf8d9d71f62c7cabb0f585560a2ab5ab3b
+] 
+hash: 0000000360-c75fd5b7611557a2e7b0fd85ccab3562d1a65ba6cab44ee25843a8b07ad4d22f
+[added body of bug
+hugoj <hugo.jacquet.work@gmail.com>**20261214132851
+ Ignore-this: 943c62e5d1b23212bd0c6107946d78218cf7544152658dbd589b0268470fed357c3de524544ea26
+] 
+hash: 0000005361-1b3a40ac441ef8f1fafbc884c263ca21e0c08d12be36ca3252ca73ac265efc88

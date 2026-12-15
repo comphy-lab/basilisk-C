@@ -130,4 +130,6 @@ event cleanup (t = end)
   horizontal diffusion.
 * [`tests/faraday_kumar_1d.c`](tests/faraday_kumar_1d.c) — 1D viscous Faraday
   wave verification against Kumar (1996, Fig. 1).
+* [`tests/viscous_lamb_1d.c`](tests/viscous_lamb_1d.c) — 1D viscous gravity
+  wave dissipation against Lamb (1932).
 */
