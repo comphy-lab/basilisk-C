@@ -4,9 +4,9 @@ import matplotlib as mpl
 
 # ====================
 # PARAMETERS
-CASE = "1D"
+CASE = "2D"
 EXP = "linear"
-PLOT_CUDA = False
+PLOT_CUDA = True
 PLOT_KE_GPE = False
 
 skip = 1  # plot every "skip"
@@ -78,7 +78,7 @@ elif CASE == "2D":
             "current_exactforced": load_cube("exact_forcing2D/out"),
             # "current_exactforced.cuda": load_cube("exact2D.cuda/out"),
             "current_forced": load_cube("linear_wave_wind_input2D/out"),
-            # "current_forced.cuda": load_cube("holding2D.cuda/out"),
+            "current_forced.cuda": load_cube("linear_wave_wind_input2D.cuda/out"),
         }
     else:  # EXP == "stokes"
         data = {
@@ -203,28 +203,6 @@ for axe in [ax, ax2]:
         label="decay",
         ls="-",
     )
-    # axe.plot(
-    #     time["current_forced"][base_ampl],
-    #     E["current_forced"][base_ampl] / E0,
-    #     color="k",
-    #     label="forced, p0/p0th=%0.1f" % (float(base_ampl) / p0th),
-    #     ls="-",
-    # )
-    if PLOT_KE_GPE:
-        axe.plot(
-            time["current_forced"][base_ampl],
-            2 * ke["current_forced"][base_ampl] / E0,
-            color="b",
-            label="2*Ek (forced)",
-            ls="-",
-        )
-        axe.plot(
-            time["current_forced"][base_ampl],
-            2 * gpe["current_forced"][base_ampl] / E0,
-            color="g",
-            label="2*Ep (forced)",
-            ls="-",
-        )
 
     if PLOT_CUDA and CASE == "2D":
         axe.plot(
@@ -246,7 +224,7 @@ for axe in [ax, ax2]:
             E["current_forced.cuda"][::skip] / E0,
             color="purple",
             ls="dashdot",
-            label="forced (hpc)",
+            label="forced (cuda)",
         )
     for ck, p0value in enumerate(p0s.keys()):
         axe.plot(

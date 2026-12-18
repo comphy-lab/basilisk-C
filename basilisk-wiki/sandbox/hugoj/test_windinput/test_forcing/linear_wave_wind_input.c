@@ -278,15 +278,15 @@ coord windmask = {1, 0, 0};
 //   ))
 
 // overload of the a_baro macro to add wind pressure
-#define a_baro(f,k) (1.0*(-G*(f[k]-f[k-1])/Delta - (pw/rho)*(f[k+1]-2.*f[k]+f[k-1])/sq(Delta)))
-//#define a_baro_p(f,k) (- (pw/rho)*(f[k+1]-2.*f[k]+f[k-1])/sq(Delta))
+// #define a_baro(f,k) (1.0*(-G*(f[k]-f[k-1])/Delta - (pw/rho)*(f[k+1]-2.*f[k]+f[k-1])/sq(Delta)))
+#define a_baro_p(f,k) (- (pw/rho)*(f[k+1]-2.*f[k]+f[k-1])/sq(Delta))
 
 #endif // HOLD_FORCING || EXACT_FORCING
 
 /** regular imports */
 #include "grid/multigrid.h"
 #include "layered/hydro.h"
-#if NH-S
+#if NHS
 #include "layered/nh-staggered.h" // Bruno's staggered, replaced in src/layered
 #else
 #include "layered/nh.h"
@@ -333,12 +333,12 @@ double etavar_i = 0. [2];
 void energy_stats (double *mean, double *variance, double *pe, double *ke)
 {
   double sum = 0.;
-  foreach (reduction(+:sum))
+  foreach (cpu, reduction(+:sum))
     sum += eta[];
   double m = sum/pow (N, dimension);
 
   double gpe = 0., ke2 = 0.;
-  foreach (reduction(+:gpe) reduction(+:ke2)) {
+  foreach (cpu, reduction(+:gpe) reduction(+:ke2)) {
     gpe += sq (eta[] - m)*dv();
     foreach_layer() {
       double norm2 = sq (w[]);
@@ -362,9 +362,10 @@ void energy_stats (double *mean, double *variance, double *pe, double *ke)
 // For now I have to use this face_fields event to add the forcing.
 // When i'll be able to use a vector inside the a_baro macro I will 
 // be able to use the original machinery with the a_baro macro overloaded.
-#if 0
+#if 1
 #if HOLD_FORCING || CST_FORCING
 event face_fields (i++,first) {
+  dtmax = DT;
   foreach_face (x) {
     double ax = a_baro_p (eta, 0);
     foreach_layer() {
@@ -387,7 +388,7 @@ int main()
   N = 128;
   nl = 64;
   G = g_;
-  lam = 2*pi/k_*L0;
+  lam = 2*pi/k_;
   
   omega = sqrt(g_*k_);
   cp = omega/k_;
@@ -395,7 +396,10 @@ int main()
   theta_H=0.5;         // scheme conserve energy when theta_H = 0.5
   DT=0.01;                // fixed DT to study spatial and temporal resolution separately
   NITERMIN=3;             // Forces to do more cycles to avoid any influence of the poisson solver
-  
+  // Needed else dt=0 and crash at i=1, to be investigated ?
+  // This is a problem only when using the face_fields event to add the
+  // forcing??
+  dtmax=DT; 
   /**
   In the case of counter balancing the viscous dissipation exactly, we set once
   the value of pw
@@ -506,13 +510,15 @@ event init (i = 0)
  */
 event logfile (i++; t <= NT0*T0) // target: at least 300*T0 
 { 
-  double etam = 0., etavar_current = 0., pe = 0., ke = 0.;
-  energy_stats (&etam, &etavar_current, &pe, &ke);
-  #if HOLD_FORCING || EXACT_FORCING
-  fprintf (stdout, "%g %g %g %g\n", t/T0, ke, pe, pw);
-  #else
-  fprintf (stdout, "%g %g %g\n", t/T0, ke, pe);
-  #endif 
+  if (i%10==0){
+    double etam = 0., etavar_current = 0., pe = 0., ke = 0.;
+    energy_stats (&etam, &etavar_current, &pe, &ke);
+    #if HOLD_FORCING || EXACT_FORCING
+    fprintf (stdout, "%g %g %g %g\n", t/T0, ke, pe, pw);
+    #else
+    fprintf (stdout, "%g %g %g\n", t/T0, ke, pe);
+    #endif 
+  }
 }
 
 /** 
@@ -539,7 +545,9 @@ event viscous_term (i++) {
 event writenc (i++; t <= NT0*T0) 
 {
   if (i%10==0){
+    on_cpu=true;
     write_nc();
+    on_cpu=false;
   }
 }
 #endif

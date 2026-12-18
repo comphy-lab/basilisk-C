@@ -11,17 +11,24 @@ The top-surface shear `dut` (used by `layered/diffusion.h`) and vertical
 velocity gradient `dwt` (used by `layered/nh.h`) default to zero constants and
 are allocated as fields here if not already provided by the caller. */
 
+bool viscous_surface_bc = true;
 static bool _own_dut = false, _own_dwt = false;
+static vector _dut_const = {{-1}};
+static scalar _dwt_const = {-1};
 
 event init (i = 0)
 {
-  if (is_constant (dut.x)) {
-    dut = new vector;
-    _own_dut = true;
-  }
-  if (is_constant (dwt)) {
-    dwt = new scalar;
-    _own_dwt = true;
+  if (viscous_surface_bc) {
+    if (is_constant (dut.x)) {
+      _dut_const = dut;
+      dut = new vector;
+      _own_dut = true;
+    }
+    if (is_constant (dwt)) {
+      _dwt_const = dwt;
+      dwt = new scalar;
+      _own_dwt = true;
+    }
   }
 }
 
@@ -33,13 +40,22 @@ $\{\mathbf{u}_h, w\}$ across all $N_l$ layers using
 [`horizontal_diffusion.h`](horizontal_diffusion.h).
 */
 
-#include "acastillo/layered/horizontal_diffusion.h"
+#include "horizontal_diffusion.h"
+
+#ifndef rho_l
+# define rho_l(l) (1. [0])
+# define mu_l(l) (nu)
+# define mu_at(pt, l) (nu)
+# define face_rho(hh, rr, ii) (1. [0])
+# define has_viscosity() (nu > 0.)
+# define kinematic_viscosity(buf) ((void)(buf), (double *)NULL)
+#endif
 
 event viscous_term (i++)
 {
-  if (nu > 0.) {
-
-    implicit_horizontal_diffusion ((scalar *){u, w}, nu, dt);
+  if (viscous_surface_bc && has_viscosity()) {
+    double _nul[nl], * nul = kinematic_viscosity (_nul);
+    implicit_horizontal_diffusion ((scalar *){u, w}, nu, dt, nul);
 
     /**
     Next, we evaluate the linearized free-surface Neumann conditions at the
@@ -91,23 +107,29 @@ layer acceleration `ha`. */
 
 event acceleration (i++)
 {
-  if (nu > 0.) {
+  bool has_top_mu = (mu_l(nl - 1) > 0.);
+#ifdef cell_rho
+  if (mu.i >= 0)
+    has_top_mu = true;
+#endif
+  if (viscous_surface_bc && has_viscosity() && has_top_mu) {
     scalar pv[];
     foreach() {
+      double mut = mu_at (point, nl - 1);
       double div = 0.;
       foreach_dimension()
         div += (u.x[1,0,nl-1] - u.x[-1,0,nl-1])/(2.*Delta);
-      pv[] = -2.*nu*div;
+      pv[] = -2.*mut*div;
     }
     foreach_face() {
       double ax = gmetric(0)*(pv[-1] - pv[])/Delta;
       foreach_block_inner()
-        ha.x[] += hf.x[]*ax;
+        ha.x[] += hf.x[]*ax/face_rho (h, rho, 0);
     }
   }
 }
 
-/** 
+/**
 ## Cleanup
 Finally, we deallocate manually
 */
@@ -115,10 +137,12 @@ event cleanup (t = end)
 {
   if (_own_dut) {
     delete ((scalar *){dut});
+    dut = _dut_const;
     _own_dut = false;
   }
   if (_own_dwt) {
     delete ({dwt});
+    dwt = _dwt_const;
     _own_dwt = false;
   }
 }

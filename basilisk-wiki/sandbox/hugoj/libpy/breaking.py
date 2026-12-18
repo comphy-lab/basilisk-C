@@ -81,6 +81,7 @@ def get_bins(kp):
         elif kp == 2 * np.pi / 100:
             bins = np.concatenate(([0.01], np.arange(0.5, 15, 0.25)))
         else:
+            bins = np.asarray([])
             raise ValueError(f"No predefined bins for kp={kp}.")
 
     except ValueError as e:
@@ -99,7 +100,7 @@ def simple_mapping(
     bins=np.array([]),
     method=0,
     threshold=0,
-    EXTRA_FILTER=True,
+    EXTRA_FILTER=False,
 ):
     """
     Detects wave crests from a 2D surface field and computes the velocity
@@ -153,7 +154,7 @@ def simple_mapping(
     # wave field, and even less for other direction.
     # For now we disable this filter, with the goal of doing something similar later in the direction of the breaking
 
-    if True:
+    if False:
         a_ = np.zeros(b_.shape)
 
         # This loop is now vectorized !

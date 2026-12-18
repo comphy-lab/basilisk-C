@@ -1,0 +1,13 @@
+metal
+128
+# Multigrid (metal), 2008 steps, 1.30242 CPU, 3.836 real, 8.57e+06 points.step/s, 8 var
+256
+# Multigrid (metal), 2011 steps, 1.67881 CPU, 4.864 real, 2.71e+07 points.step/s, 8 var
+512
+# Multigrid (metal), 2482 steps, 2.45009 CPU, 7.524 real, 8.64e+07 points.step/s, 8 var
+1024
+# Multigrid (metal), 2731 steps, 3.24003 CPU, 19.94 real, 1.44e+08 points.step/s, 8 var
+2048
+# Multigrid (metal), 3216 steps, 4.39381 CPU, 78.68 real, 1.71e+08 points.step/s, 8 var
+4096
+# Multigrid (metal), 3330 steps, 5.0843 CPU, 311.7 real, 1.79e+08 points.step/s, 8 var

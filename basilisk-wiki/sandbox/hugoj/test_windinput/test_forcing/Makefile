@@ -2,10 +2,10 @@ CFLAGS += -I$(DOCUMENT_ROOT)/sandbox -O2
 CFLAGS += -disable-dimensions # skip dimensions check for now
 #CFLAGS += -DOUTNC
 
-all: 1D_all
+all: 1D_all 2D_all 2D_all_cuda linear_wave_wind_input/plots
 
 # 1D
-1D_all: no_forcing.tst test_p0s.tst exact_forcing.tst linear_wave_wind_input/plots
+1D_all: no_forcing.tst test_p0s.tst exact_forcing.tst 
 
 linear_wave_wind_input.tst: CFLAGS+= -grid=multigrid1D -DHOLD_FORCING=1
 
@@ -38,16 +38,17 @@ hold_stokes.tst: CFLAGS += -DSTOKES -DHOLD_FORCING=1 -grid=multigrid1D
 
 no_forcing2D.c: linear_wave_wind_input.c
 	ln -sf linear_wave_wind_input.c no_forcing2D.c
+no_forcing2D.tst: CFLAGS+= -fopenmp
 
 linear_wave_wind_input2D.c: linear_wave_wind_input.c
 	ln -sf linear_wave_wind_input.c linear_wave_wind_input2D.c
-linear_wave_wind_input2D.tst: CFLAGS+= -DHOLD_FORCING=1
+linear_wave_wind_input2D.tst: CFLAGS+= -DHOLD_FORCING=1 -fopenmp
 linear_wave_wind_input2D.cuda.tst: CFLAGS+= -DHOLD_FORCING=1
 linear_wave_wind_input2D.gpu.tst: CFLAGS+= -DHOLD_FORCING=1
 
 exact_forcing2D.c: linear_wave_wind_input.c
 	ln -sf linear_wave_wind_input.c exact_forcing2D.c
-exact_forcing2D.tst: CFLAGS += -DEXACT_FORCING=1 
+exact_forcing2D.tst: CFLAGS += -DEXACT_FORCING=1 -fopenmp
 exact_forcing2D.cuda.tst: CFLAGS += -DEXACT_FORCING=1 
 
 stokes2D.c: linear_wave_wind_input.c

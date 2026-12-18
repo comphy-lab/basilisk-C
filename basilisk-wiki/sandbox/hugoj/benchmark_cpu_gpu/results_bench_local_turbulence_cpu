@@ -1,0 +1,127 @@
+cpu
+128
+
+# Quadtree, 2045 steps, 26.1514 CPU, 8.094 real, 4.14e+06 points.step/s, 8 var
+   calls    total     self   % total   function
+    3314     6.76     5.00     61.6%   mg_cycle():/home/jacqhugo/basilisk/src/poisson.h:92
+  115102     1.28     1.28     15.7%   tree_boundary_level():/home/jacqhugo/basilisk/src/grid/tree-common.h:656
+    9452     0.73     0.73      9.0%   halo_face():/home/jacqhugo/basilisk/src/grid/tree-common.h:436
+    5360     0.57     0.57      7.1%   multigrid_restriction():/home/jacqhugo/basilisk/src/grid/multigrid-common.h:459
+    2046     7.46     0.25      3.1%   mg_solve():/home/jacqhugo/basilisk/src/poisson.h:230
+    2046     0.19     0.14      1.7%   tracer_fluxes():/home/jacqhugo/basilisk/src/bcg.h:61
+    2046     7.52     0.05      0.7%   velocity_0():/home/jacqhugo/basilisk/src/navier-stokes/stream.h:89
+    2046     0.20     0.04      0.5%   velocity():/home/jacqhugo/basilisk/src/advection.h:54
+    2046     0.39     0.04      0.5%   advection():/home/jacqhugo/basilisk/src/bcg.h:99
+       2     0.01     0.01      0.1%   init_grid():/home/jacqhugo/basilisk/src/grid/tree.h:1594
+       1     0.00     0.00      0.0%   init_0():turbulence.c:27
+       1     8.11     0.00      0.0%   run():/home/jacqhugo/basilisk/src/run.h:37
+   12767     0.14     0.00      0.0%   boundary_internal():/home/jacqhugo/basilisk/src/grid/cartesian-common.h:591
+    5360     0.62     0.00      0.0%   tree_restriction():/home/jacqhugo/basilisk/src/grid/tree-common.h:867
+    2046     7.46     0.00      0.0%   poisson():/home/jacqhugo/basilisk/src/poisson.h:464
+    2046     0.39     0.00      0.0%   tracer_advection():/home/jacqhugo/basilisk/src/tracer.h:45
+       1     0.00     0.00      0.0%   defaults_2():/home/jacqhugo/basilisk/src/navier-stokes/stream.h:65
+      14     0.00     0.00      0.0%   boundary_internal():/home/jacqhugo/basilisk/src/grid/cartesian-common.h:542
+       1     0.00     0.00      0.0%   reset_timer():turbulence.c:59
+       1     0.00     0.00      0.0%   defaults():/home/jacqhugo/basilisk/src/run.h:44
+       1     0.00     0.00      0.0%   cleanup():/home/jacqhugo/basilisk/src/run.h:52
+256
+
+# Quadtree, 2010 steps, 50.8021 CPU, 13.68 real, 9.62e+06 points.step/s, 8 var
+   calls    total     self   % total   function
+    3728    11.18     8.55     62.2%   mg_cycle():/home/jacqhugo/basilisk/src/poisson.h:92
+  143415     1.88     1.88     13.7%   tree_boundary_level():/home/jacqhugo/basilisk/src/grid/tree-common.h:656
+    9761     0.99     0.99      7.2%   halo_face():/home/jacqhugo/basilisk/src/grid/tree-common.h:436
+    5739     0.88     0.88      6.4%   multigrid_restriction():/home/jacqhugo/basilisk/src/grid/multigrid-common.h:459
+    2011    12.46     0.65      4.7%   mg_solve():/home/jacqhugo/basilisk/src/poisson.h:230
+    2011     0.49     0.41      3.0%   tracer_fluxes():/home/jacqhugo/basilisk/src/bcg.h:61
+    2011    12.62     0.16      1.1%   velocity_0():/home/jacqhugo/basilisk/src/navier-stokes/stream.h:89
+    2011     0.31     0.11      0.8%   velocity():/home/jacqhugo/basilisk/src/advection.h:54
+    2011     0.79     0.09      0.7%   advection():/home/jacqhugo/basilisk/src/bcg.h:99
+       2     0.03     0.03      0.2%   init_grid():/home/jacqhugo/basilisk/src/grid/tree.h:1594
+       1     0.01     0.01      0.0%   init_0():turbulence.c:27
+       1    13.74     0.00      0.0%   run():/home/jacqhugo/basilisk/src/run.h:37
+   13490     0.19     0.00      0.0%   boundary_internal():/home/jacqhugo/basilisk/src/grid/cartesian-common.h:591
+    5739     0.94     0.00      0.0%   tree_restriction():/home/jacqhugo/basilisk/src/grid/tree-common.h:867
+    2011    12.46     0.00      0.0%   poisson():/home/jacqhugo/basilisk/src/poisson.h:464
+    2011     0.79     0.00      0.0%   tracer_advection():/home/jacqhugo/basilisk/src/tracer.h:45
+       1     0.00     0.00      0.0%   defaults_2():/home/jacqhugo/basilisk/src/navier-stokes/stream.h:65
+       1     0.00     0.00      0.0%   reset_timer():turbulence.c:59
+       1     0.00     0.00      0.0%   cleanup():/home/jacqhugo/basilisk/src/run.h:52
+      16     0.00     0.00      0.0%   boundary_internal():/home/jacqhugo/basilisk/src/grid/cartesian-common.h:542
+512
+
+# Quadtree, 2177 steps, 157.15 CPU, 33.61 real, 1.7e+07 points.step/s, 8 var
+   calls    total     self   % total   function
+    4324    24.84    19.68     58.0%   mg_cycle():/home/jacqhugo/basilisk/src/poisson.h:92
+    2178    29.43     3.56     10.5%   mg_solve():/home/jacqhugo/basilisk/src/poisson.h:230
+  184937     2.91     2.91      8.6%   tree_boundary_level():/home/jacqhugo/basilisk/src/grid/tree-common.h:656
+    6502     2.48     2.48      7.3%   multigrid_restriction():/home/jacqhugo/basilisk/src/grid/multigrid-common.h:459
+    2178     2.01     1.88      5.5%   tracer_fluxes():/home/jacqhugo/basilisk/src/bcg.h:61
+   10858     1.55     1.55      4.6%   halo_face():/home/jacqhugo/basilisk/src/grid/tree-common.h:436
+    2178    30.17     0.73      2.2%   velocity_0():/home/jacqhugo/basilisk/src/navier-stokes/stream.h:89
+    2178     0.81     0.48      1.4%   velocity():/home/jacqhugo/basilisk/src/advection.h:54
+    2178     2.78     0.46      1.4%   advection():/home/jacqhugo/basilisk/src/bcg.h:99
+       2     0.10     0.10      0.3%   init_grid():/home/jacqhugo/basilisk/src/grid/tree.h:1594
+       1     0.07     0.07      0.2%   init_0():turbulence.c:27
+       1    33.88     0.01      0.0%   run():/home/jacqhugo/basilisk/src/run.h:37
+   15183     0.35     0.01      0.0%   boundary_internal():/home/jacqhugo/basilisk/src/grid/cartesian-common.h:591
+    6502     2.59     0.00      0.0%   tree_restriction():/home/jacqhugo/basilisk/src/grid/tree-common.h:867
+    2178    29.43     0.00      0.0%   poisson():/home/jacqhugo/basilisk/src/poisson.h:464
+    2178     2.78     0.00      0.0%   tracer_advection():/home/jacqhugo/basilisk/src/tracer.h:45
+       1     0.00     0.00      0.0%   defaults_2():/home/jacqhugo/basilisk/src/navier-stokes/stream.h:65
+       1     0.00     0.00      0.0%   reset_timer():turbulence.c:59
+      18     0.00     0.00      0.0%   boundary_internal():/home/jacqhugo/basilisk/src/grid/cartesian-common.h:542
+       1     0.00     0.00      0.0%   defaults_1():/home/jacqhugo/basilisk/src/tracer.h:35
+       1     0.00     0.00      0.0%   defaults():/home/jacqhugo/basilisk/src/run.h:44
+       1     0.00     0.00      0.0%   cleanup():/home/jacqhugo/basilisk/src/run.h:52
+1024
+
+# Quadtree, 2718 steps, 1642.98 CPU, 280.4 real, 1.02e+07 points.step/s, 8 var
+   calls    total     self   % total   function
+    5440   171.68   142.30     50.6%   mg_cycle():/home/jacqhugo/basilisk/src/poisson.h:92
+    2719   234.63    54.33     19.3%   mg_solve():/home/jacqhugo/basilisk/src/poisson.h:230
+    8159    23.80    23.80      8.5%   multigrid_restriction():/home/jacqhugo/basilisk/src/grid/multigrid-common.h:459
+    2719    18.66    17.71      6.3%   tracer_fluxes():/home/jacqhugo/basilisk/src/bcg.h:61
+   13597    12.96    12.96      4.6%   halo_face():/home/jacqhugo/basilisk/src/grid/tree-common.h:436
+    2719   243.62     8.98      3.2%   velocity_0():/home/jacqhugo/basilisk/src/navier-stokes/stream.h:89
+    2719    28.84     7.63      2.7%   advection():/home/jacqhugo/basilisk/src/bcg.h:99
+  255569     7.33     7.33      2.6%   tree_boundary_level():/home/jacqhugo/basilisk/src/grid/tree-common.h:656
+    2719     8.25     5.65      2.0%   velocity():/home/jacqhugo/basilisk/src/advection.h:54
+       2     0.39     0.39      0.1%   init_grid():/home/jacqhugo/basilisk/src/grid/tree.h:1594
+       1     0.11     0.11      0.0%   init_0():turbulence.c:27
+       1   281.05     0.03      0.0%   run():/home/jacqhugo/basilisk/src/run.h:37
+   19038     2.39     0.02      0.0%   boundary_internal():/home/jacqhugo/basilisk/src/grid/cartesian-common.h:591
+    8159    24.43     0.01      0.0%   tree_restriction():/home/jacqhugo/basilisk/src/grid/tree-common.h:867
+    2719   234.63     0.00      0.0%   poisson():/home/jacqhugo/basilisk/src/poisson.h:464
+    2719    28.84     0.00      0.0%   tracer_advection():/home/jacqhugo/basilisk/src/tracer.h:45
+       1     0.00     0.00      0.0%   defaults_2():/home/jacqhugo/basilisk/src/navier-stokes/stream.h:65
+       1     0.00     0.00      0.0%   reset_timer():turbulence.c:59
+       1     0.00     0.00      0.0%   cleanup():/home/jacqhugo/basilisk/src/run.h:52
+      20     0.00     0.00      0.0%   boundary_internal():/home/jacqhugo/basilisk/src/grid/cartesian-common.h:542
+       1     0.00     0.00      0.0%   defaults():/home/jacqhugo/basilisk/src/run.h:44
+       1     0.00     0.00      0.0%   defaults_1():/home/jacqhugo/basilisk/src/tracer.h:35
+2048
+
+# Quadtree, 3012 steps, 8170.16 CPU, 1254 real, 1.01e+07 points.step/s, 8 var
+   calls    total     self   % total   function
+    6071   764.58   648.08     51.5%   mg_cycle():/home/jacqhugo/basilisk/src/poisson.h:92
+    3013   1043.33   255.78     20.3%   mg_solve():/home/jacqhugo/basilisk/src/poisson.h:230
+    9084   102.07   102.07      8.1%   multigrid_restriction():/home/jacqhugo/basilisk/src/grid/multigrid-common.h:459
+    3013    90.67    87.67      7.0%   tracer_fluxes():/home/jacqhugo/basilisk/src/bcg.h:61
+    3013   1087.75    44.42      3.5%   velocity_0():/home/jacqhugo/basilisk/src/navier-stokes/stream.h:89
+   15110    37.40    37.40      3.0%   halo_face():/home/jacqhugo/basilisk/src/grid/tree-common.h:436
+    3013   137.04    37.07      2.9%   advection():/home/jacqhugo/basilisk/src/bcg.h:99
+    3013    30.64    23.25      1.8%   velocity():/home/jacqhugo/basilisk/src/advection.h:54
+  312068    19.64    19.64      1.6%   tree_boundary_level():/home/jacqhugo/basilisk/src/grid/tree-common.h:656
+       2     1.61     1.61      0.1%   init_grid():/home/jacqhugo/basilisk/src/grid/tree.h:1594
+       1     0.55     0.55      0.0%   init_0():turbulence.c:27
+       1   1256.93     0.06      0.0%   run():/home/jacqhugo/basilisk/src/run.h:37
+   21182     7.36     0.04      0.0%   boundary_internal():/home/jacqhugo/basilisk/src/grid/cartesian-common.h:591
+    9084   104.18     0.01      0.0%   tree_restriction():/home/jacqhugo/basilisk/src/grid/tree-common.h:867
+    3013   1043.34     0.01      0.0%   poisson():/home/jacqhugo/basilisk/src/poisson.h:464
+    3013   137.05     0.00      0.0%   tracer_advection():/home/jacqhugo/basilisk/src/tracer.h:45
+       1     0.00     0.00      0.0%   defaults_2():/home/jacqhugo/basilisk/src/navier-stokes/stream.h:65
+       1     0.00     0.00      0.0%   reset_timer():turbulence.c:59
+      22     0.00     0.00      0.0%   boundary_internal():/home/jacqhugo/basilisk/src/grid/cartesian-common.h:542
+       1     0.00     0.00      0.0%   cleanup():/home/jacqhugo/basilisk/src/run.h:52
+       1     0.00     0.00      0.0%   defaults():/home/jacqhugo/basilisk/src/run.h:44

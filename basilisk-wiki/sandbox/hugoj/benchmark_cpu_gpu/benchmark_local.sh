@@ -5,7 +5,7 @@
 set -x
 
 TODO='allgpu'
-list_backend=('gpu' 'cuda') # cuda hip
+list_backend=('cuda') # cuda hip 'gpu'
 NTHREADS=8
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
 
@@ -32,7 +32,7 @@ FILE=${SCRIPT_DIR}/"${NAME}_${CASE}"
 mv $FILE "${FILE}_old"
 touch $FILE
 
-list_res=(128 256) # 128 256 512 1024
+list_res=(128 256 512 1024 2048)
 
 if [ $TODO = 'cpu' ] || [ $TODO = 'all' ]; then
   echo 'cpu' >>$FILE
@@ -61,7 +61,7 @@ if [ $TODO = 'allgpu' ] || [ $TODO = 'all' ]; then
   done
 fi
 
-echo 'CASE 2'
-list_res=(128, 256, 512, 1024, 2048)
+#echo 'CASE 2'
+#list_res=(128, 256, 512, 1024, 2048)
 
-echo 'TODO AFTER CASE 1 HAS BEEN DOWN FOR ALL HARDWARE'
+#echo 'TODO AFTER CASE 1 HAS BEEN DOWN FOR ALL HARDWARE'

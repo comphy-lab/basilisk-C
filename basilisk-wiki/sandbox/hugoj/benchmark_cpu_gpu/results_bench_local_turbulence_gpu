@@ -1,0 +1,179 @@
+gpu
+128
+
+# Multigrid (gpu), 2009 steps, 5.93529 CPU, 5.936 real, 5.54e+06 points.step/s, 8 var
+   calls    total     self   % total   function
+    3892     5.33     4.38     73.2%   mg_cycle():/home/jacqhugo/basilisk/src/poisson.h:92
+  289464     0.51     0.49      8.1%   setup_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:2362
+    5902     0.53     0.49      8.1%   multigrid_restriction():/home/jacqhugo/basilisk/src/grid/gpu/../multigrid-common.h:459
+    5902     0.16     0.16      2.7%   gpu_reduction():/home/jacqhugo/basilisk/src/poisson.h:385
+    2010     5.72     0.15      2.5%   mg_solve():/home/jacqhugo/basilisk/src/poisson.h:230
+    2010     0.08     0.06      1.1%   tracer_fluxes():/home/jacqhugo/basilisk/src/bcg.h:61
+    2010     0.06     0.06      1.0%   gpu_reduction():/home/jacqhugo/basilisk/src/poisson.h:163
+    2010     0.05     0.05      0.8%   gpu_reduction():/home/jacqhugo/basilisk/src/timestep.h:7
+    2010     0.09     0.04      0.7%   velocity():/home/jacqhugo/basilisk/src/advection.h:54
+    2010     0.12     0.04      0.7%   advection():/home/jacqhugo/basilisk/src/bcg.h:99
+    2010     5.76     0.03      0.5%   velocity_0():/home/jacqhugo/basilisk/src/navier-stokes/stream.h:89
+  289465     0.02     0.02      0.3%   gpu_cpu_sync():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:2202
+      58     0.01     0.01      0.1%   load_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:1674
+      55     0.00     0.00      0.0%   build_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:1635
+       1     5.98     0.00      0.0%   run():/home/jacqhugo/basilisk/src/run.h:37
+      55     0.01     0.00      0.0%   compile_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:2156
+    9919     0.00     0.00      0.0%   load_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:1645
+       1     0.00     0.00      0.0%   init_0():turbulence.gpu.c:27
+    2010     0.12     0.00      0.0%   tracer_advection():/home/jacqhugo/basilisk/src/tracer.h:45
+    2010     5.72     0.00      0.0%   poisson():/home/jacqhugo/basilisk/src/poisson.h:464
+      10     0.00     0.00      0.0%   boundary_internal():/home/jacqhugo/basilisk/src/grid/gpu/../cartesian-common.h:591
+       1     0.00     0.00      0.0%   defaults_1():/home/jacqhugo/basilisk/src/navier-stokes/stream.h:65
+       1     0.00     0.00      0.0%   defaults():/home/jacqhugo/basilisk/src/run.h:44
+       1     0.00     0.00      0.0%   defaults_0():/home/jacqhugo/basilisk/src/advection.h:40
+       1     0.00     0.00      0.0%   reset_timer():turbulence.gpu.c:59
+       1     0.00     0.00      0.0%   cleanup():/home/jacqhugo/basilisk/src/run.h:52
+256
+
+# Multigrid (gpu), 2008 steps, 7.0252 CPU, 7.026 real, 1.87e+07 points.step/s, 8 var
+   calls    total     self   % total   function
+    4025     6.37     5.19     73.4%   mg_cycle():/home/jacqhugo/basilisk/src/poisson.h:92
+    6034     0.67     0.61      8.6%   multigrid_restriction():/home/jacqhugo/basilisk/src/grid/gpu/../multigrid-common.h:459
+  336353     0.61     0.57      8.1%   setup_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:2362
+    6034     0.15     0.15      2.1%   gpu_reduction():/home/jacqhugo/basilisk/src/poisson.h:385
+    2009     6.72     0.14      2.0%   mg_solve():/home/jacqhugo/basilisk/src/poisson.h:230
+    2009     0.17     0.11      1.5%   velocity():/home/jacqhugo/basilisk/src/advection.h:54
+    2009     0.11     0.10      1.4%   tracer_fluxes():/home/jacqhugo/basilisk/src/bcg.h:61
+    2009     0.05     0.05      0.7%   gpu_reduction():/home/jacqhugo/basilisk/src/timestep.h:7
+    2009     0.05     0.05      0.7%   gpu_reduction():/home/jacqhugo/basilisk/src/poisson.h:163
+    2009     6.76     0.04      0.5%   velocity_0():/home/jacqhugo/basilisk/src/navier-stokes/stream.h:89
+    2009     0.15     0.03      0.5%   advection():/home/jacqhugo/basilisk/src/bcg.h:99
+  336354     0.02     0.02      0.3%   gpu_cpu_sync():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:2202
+      64     0.01     0.01      0.1%   load_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:1674
+      61     0.00     0.00      0.0%   build_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:1635
+       1     7.08     0.00      0.0%   run():/home/jacqhugo/basilisk/src/run.h:37
+       1     0.00     0.00      0.0%   init_0():turbulence.gpu.c:27
+      61     0.01     0.00      0.0%   compile_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:2156
+      10     0.00     0.00      0.0%   boundary_internal():/home/jacqhugo/basilisk/src/grid/gpu/../cartesian-common.h:591
+   10049     0.00     0.00      0.0%   load_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:1645
+    2009     6.72     0.00      0.0%   poisson():/home/jacqhugo/basilisk/src/poisson.h:464
+    2009     0.15     0.00      0.0%   tracer_advection():/home/jacqhugo/basilisk/src/tracer.h:45
+       1     0.00     0.00      0.0%   defaults_1():/home/jacqhugo/basilisk/src/navier-stokes/stream.h:65
+       1     0.00     0.00      0.0%   defaults_0():/home/jacqhugo/basilisk/src/advection.h:40
+       1     0.00     0.00      0.0%   defaults():/home/jacqhugo/basilisk/src/run.h:44
+       1     0.00     0.00      0.0%   reset_timer():turbulence.gpu.c:59
+512
+
+# Multigrid (gpu), 2328 steps, 9.82712 CPU, 9.828 real, 6.2e+07 points.step/s, 8 var
+   calls    total     self   % total   function
+    4670     8.85     7.22     72.8%   mg_cycle():/home/jacqhugo/basilisk/src/poisson.h:92
+    6999     0.95     0.88      8.9%   multigrid_restriction():/home/jacqhugo/basilisk/src/grid/gpu/../multigrid-common.h:459
+  440039     0.81     0.76      7.6%   setup_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:2362
+    6999     0.25     0.25      2.5%   gpu_reduction():/home/jacqhugo/basilisk/src/poisson.h:385
+    2329     9.45     0.24      2.4%   mg_solve():/home/jacqhugo/basilisk/src/poisson.h:230
+    2329     0.18     0.15      1.6%   tracer_fluxes():/home/jacqhugo/basilisk/src/bcg.h:61
+    2329     0.10     0.10      1.0%   gpu_reduction():/home/jacqhugo/basilisk/src/poisson.h:163
+    2329     0.07     0.07      0.7%   gpu_reduction():/home/jacqhugo/basilisk/src/timestep.h:7
+    2329     0.15     0.07      0.7%   velocity():/home/jacqhugo/basilisk/src/advection.h:54
+    2329     0.24     0.06      0.6%   advection():/home/jacqhugo/basilisk/src/bcg.h:99
+    2329     9.52     0.06      0.6%   velocity_0():/home/jacqhugo/basilisk/src/navier-stokes/stream.h:89
+  440040     0.04     0.04      0.4%   gpu_cpu_sync():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:2202
+      70     0.01     0.01      0.1%   load_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:1674
+       1     9.92     0.01      0.1%   run():/home/jacqhugo/basilisk/src/run.h:37
+       1     0.00     0.00      0.0%   init_0():turbulence.gpu.c:27
+      10     0.00     0.00      0.0%   boundary_internal():/home/jacqhugo/basilisk/src/grid/gpu/../cartesian-common.h:591
+      67     0.00     0.00      0.0%   build_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:1635
+      67     0.01     0.00      0.0%   compile_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:2156
+   11654     0.00     0.00      0.0%   load_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:1645
+    2329     9.45     0.00      0.0%   poisson():/home/jacqhugo/basilisk/src/poisson.h:464
+    2329     0.24     0.00      0.0%   tracer_advection():/home/jacqhugo/basilisk/src/tracer.h:45
+       1     0.00     0.00      0.0%   defaults_1():/home/jacqhugo/basilisk/src/navier-stokes/stream.h:65
+       1     0.00     0.00      0.0%   defaults():/home/jacqhugo/basilisk/src/run.h:44
+       1     0.00     0.00      0.0%   defaults_0():/home/jacqhugo/basilisk/src/advection.h:40
+       1     0.00     0.00      0.0%   reset_timer():turbulence.gpu.c:59
+1024
+
+# Multigrid (gpu), 2767 steps, 15.5248 CPU, 15.53 real, 1.87e+08 points.step/s, 8 var
+   calls    total     self   % total   function
+    5559    13.26    10.89     69.2%   mg_cycle():/home/jacqhugo/basilisk/src/poisson.h:92
+    8327     1.48     1.39      8.8%   multigrid_restriction():/home/jacqhugo/basilisk/src/grid/gpu/../multigrid-common.h:459
+  574414     1.10     0.98      6.2%   setup_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:2362
+    2768    14.61     0.66      4.2%   mg_solve():/home/jacqhugo/basilisk/src/poisson.h:230
+    8327     0.46     0.46      2.9%   gpu_reduction():/home/jacqhugo/basilisk/src/poisson.h:385
+    2768     0.50     0.46      2.9%   tracer_fluxes():/home/jacqhugo/basilisk/src/bcg.h:61
+    2768     0.18     0.18      1.1%   gpu_reduction():/home/jacqhugo/basilisk/src/poisson.h:163
+    2768    14.78     0.15      1.0%   velocity_0():/home/jacqhugo/basilisk/src/navier-stokes/stream.h:89
+    2768     0.30     0.15      1.0%   velocity():/home/jacqhugo/basilisk/src/advection.h:54
+    2768     0.14     0.14      0.9%   gpu_reduction():/home/jacqhugo/basilisk/src/timestep.h:7
+    2768     0.64     0.14      0.9%   advection():/home/jacqhugo/basilisk/src/bcg.h:99
+  574415     0.11     0.10      0.7%   gpu_cpu_sync():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:2202
+       1     0.01     0.01      0.1%   init_0():turbulence.gpu.c:27
+      76     0.01     0.01      0.1%   load_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:1674
+      10     0.01     0.01      0.0%   boundary_internal():/home/jacqhugo/basilisk/src/grid/gpu/../cartesian-common.h:591
+       1    15.74     0.01      0.0%   run():/home/jacqhugo/basilisk/src/run.h:37
+      73     0.00     0.00      0.0%   build_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:1635
+      73     0.01     0.00      0.0%   compile_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:2156
+   13860     0.00     0.00      0.0%   load_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:1645
+    2768    14.61     0.00      0.0%   poisson():/home/jacqhugo/basilisk/src/poisson.h:464
+    2768     0.64     0.00      0.0%   tracer_advection():/home/jacqhugo/basilisk/src/tracer.h:45
+       1     0.00     0.00      0.0%   defaults_1():/home/jacqhugo/basilisk/src/navier-stokes/stream.h:65
+       1     0.00     0.00      0.0%   defaults():/home/jacqhugo/basilisk/src/run.h:44
+       1     0.00     0.00      0.0%   defaults_0():/home/jacqhugo/basilisk/src/advection.h:40
+       1     0.00     0.00      0.0%   reset_timer():turbulence.gpu.c:59
+2048
+
+# Multigrid (gpu), 2991 steps, 46.5949 CPU, 46.6 real, 2.69e+08 points.step/s, 8 var
+   calls    total     self   % total   function
+    6034    32.19    28.13     59.5%   mg_cycle():/home/jacqhugo/basilisk/src/poisson.h:92
+    2992    39.23     4.16      8.8%   mg_solve():/home/jacqhugo/basilisk/src/poisson.h:230
+    2992     3.72     3.60      7.6%   tracer_fluxes():/home/jacqhugo/basilisk/src/bcg.h:61
+    9026     2.96     2.85      6.0%   multigrid_restriction():/home/jacqhugo/basilisk/src/grid/gpu/../multigrid-common.h:459
+    9026     2.09     2.09      4.4%   gpu_reduction():/home/jacqhugo/basilisk/src/poisson.h:385
+    2992     1.98     1.27      2.7%   velocity():/home/jacqhugo/basilisk/src/advection.h:54
+    2992    40.49     1.22      2.6%   velocity_0():/home/jacqhugo/basilisk/src/navier-stokes/stream.h:89
+  686610     1.51     1.16      2.5%   setup_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:2362
+    2992     4.75     1.02      2.2%   advection():/home/jacqhugo/basilisk/src/bcg.h:99
+    2992     0.71     0.71      1.5%   gpu_reduction():/home/jacqhugo/basilisk/src/timestep.h:7
+    2992     0.66     0.66      1.4%   gpu_reduction():/home/jacqhugo/basilisk/src/poisson.h:163
+  686611     0.34     0.33      0.7%   gpu_cpu_sync():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:2202
+       1     0.05     0.05      0.1%   init_0():turbulence.gpu.c:27
+      10     0.01     0.01      0.0%   boundary_internal():/home/jacqhugo/basilisk/src/grid/gpu/../cartesian-common.h:591
+       1    47.27     0.01      0.0%   run():/home/jacqhugo/basilisk/src/run.h:37
+      82     0.01     0.01      0.0%   load_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:1674
+      79     0.00     0.00      0.0%   build_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:1635
+   15007     0.00     0.00      0.0%   load_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:1645
+      79     0.01     0.00      0.0%   compile_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:2156
+    2992    39.23     0.00      0.0%   poisson():/home/jacqhugo/basilisk/src/poisson.h:464
+    2992     4.75     0.00      0.0%   tracer_advection():/home/jacqhugo/basilisk/src/tracer.h:45
+       1     0.00     0.00      0.0%   defaults_1():/home/jacqhugo/basilisk/src/navier-stokes/stream.h:65
+       1     0.00     0.00      0.0%   defaults_0():/home/jacqhugo/basilisk/src/advection.h:40
+       1     0.00     0.00      0.0%   defaults():/home/jacqhugo/basilisk/src/run.h:44
+       1     0.00     0.00      0.0%   reset_timer():turbulence.gpu.c:59
+       1     0.00     0.00      0.0%   cleanup():/home/jacqhugo/basilisk/src/run.h:52
+4096
+
+# Multigrid (gpu), 3011 steps, 181.729 CPU, 181.8 real, 2.78e+08 points.step/s, 8 var
+   calls    total     self   % total   function
+    6125   105.53    97.19     52.7%   mg_cycle():/home/jacqhugo/basilisk/src/poisson.h:92
+    3012   144.13    21.25     11.5%   mg_solve():/home/jacqhugo/basilisk/src/poisson.h:230
+    3012    18.91    18.47     10.0%   tracer_fluxes():/home/jacqhugo/basilisk/src/bcg.h:61
+    9137    12.48    12.48      6.8%   gpu_reduction():/home/jacqhugo/basilisk/src/poisson.h:385
+    9137     6.64     6.48      3.5%   multigrid_restriction():/home/jacqhugo/basilisk/src/grid/gpu/../multigrid-common.h:459
+    3012    10.18     6.01      3.3%   velocity():/home/jacqhugo/basilisk/src/advection.h:54
+    3012   149.80     5.55      3.0%   velocity_0():/home/jacqhugo/basilisk/src/navier-stokes/stream.h:89
+    3012    24.18     5.26      2.9%   advection():/home/jacqhugo/basilisk/src/bcg.h:99
+    3012     4.38     4.38      2.4%   gpu_reduction():/home/jacqhugo/basilisk/src/poisson.h:163
+    3012     4.15     4.15      2.3%   gpu_reduction():/home/jacqhugo/basilisk/src/timestep.h:7
+  756910     2.92     1.63      0.9%   setup_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:2362
+  756911     1.28     1.25      0.7%   gpu_cpu_sync():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:2202
+       1     0.19     0.19      0.1%   init_0():turbulence.gpu.c:27
+       1   184.39     0.04      0.0%   run():/home/jacqhugo/basilisk/src/run.h:37
+      10     0.03     0.03      0.0%   boundary_internal():/home/jacqhugo/basilisk/src/grid/gpu/../cartesian-common.h:591
+      88     0.01     0.01      0.0%   load_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:1674
+      85     0.00     0.00      0.0%   build_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:1635
+   15158     0.00     0.00      0.0%   load_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:1645
+      85     0.02     0.00      0.0%   compile_shader():/home/jacqhugo/basilisk/src/grid/gpu/../gpu/grid.h:2156
+    3012    24.18     0.00      0.0%   tracer_advection():/home/jacqhugo/basilisk/src/tracer.h:45
+    3012   144.13     0.00      0.0%   poisson():/home/jacqhugo/basilisk/src/poisson.h:464
+       1     0.00     0.00      0.0%   defaults_1():/home/jacqhugo/basilisk/src/navier-stokes/stream.h:65
+       1     0.00     0.00      0.0%   defaults_0():/home/jacqhugo/basilisk/src/advection.h:40
+       1     0.00     0.00      0.0%   defaults():/home/jacqhugo/basilisk/src/run.h:44
+       1     0.00     0.00      0.0%   reset_timer():turbulence.gpu.c:59
+       1     0.00     0.00      0.0%   cleanup():/home/jacqhugo/basilisk/src/run.h:52
+

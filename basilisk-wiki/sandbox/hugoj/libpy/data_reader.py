@@ -20,20 +20,21 @@ def read_bas_data(filename, chunks="auto", dtype="float32"):
     # building z and left side of z
     ds = build_z_ds(ds, dtype)
 
+    # check is 2D or 3D
+    has_y = y_is_present(ds)
+
     # adding left side coordinates
     #   and z and z_l
     dx = (ds.x[1] - ds.x[0]).values
-    dy = (ds.y[1] - ds.y[0]).values
     coords = {
         "x_l": (["x_l"], ds.x.data - dx / 2),
-        "y_l": (["y_l"], ds.y.data - dy / 2),
-        # "zl":(["zl"], ds.level.data), # doing nothing but its cleaner
         "level_l": (["level_l"], ds.level.data - 0.5),
-        # "z":(['z'], ds.z.data),
-        # "z_l":(['z_l'], ds.z_l.data),
     }
+    if has_y:
+        dy = (ds.y[1] - ds.y[0]).values
+        coords["y_l"] = (["y_l"], ds.y.data - dy / 2)
+
     ds = ds.assign_coords(coords)
-    # ds = ds.rename({'u.z':'w'}) # this could be set in bderemble/netcdf_bas.h
     ds = ds.rename({"w": "u.z"})
 
     # xgcm grid
@@ -51,18 +52,33 @@ def read_data(filename, chunks="auto", dtype="float32"):
     return read_bas_data(filename, chunks, dtype)
 
 
+def y_is_present(ds):
+    has_y = True
+    if "y" in ds["eta"].dims:
+        if len(ds.y) <= 1:
+            has_y = False
+    else:
+        has_y = False
+    return has_y
+
+
 def build_grid(ds, zvar="level"):
     # xgcm grid
+    has_y = y_is_present(ds)
+    coords = {
+        "X": {"center": "x", "left": "x_l"},
+        "Z": {"center": zvar, "left": zvar + "_l"},
+    }
+    padding = {"X": "periodic", "Z": "fill"}
+    if has_y:
+        coords["Y"] = {"center": "y", "left": "y_l"}
+        padding["Y"] = "periodic"
+
     grid = Grid(
         ds,
-        coords={
-            "X": {"center": "x", "left": "x_l"},
-            "Y": {"center": "y", "left": "y_l"},
-            "Z": {"center": zvar, "left": zvar + "_l"},
-        },
+        coords=coords,
         autoparse_metadata=False,
-        # periodic={'X':'True','Y':'True','Z':'False'},
-        padding={"X": "periodic", "Y": "periodic", "Z": "fill"},
+        padding=padding,
         fill_value={"Z": 0},
     )
     return grid

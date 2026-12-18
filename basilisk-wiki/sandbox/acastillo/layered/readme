@@ -1,23 +1,42 @@
 /**
-# Viscous Extensions for the Multilayer Solver (`layered/`)
+# Non-Boussinesq, Viscous, and Multi-Phase Multilayer Solver (`layered/`)
 
-Extensions to [`src/layered/`](/src/layered/) for viscous capillary--gravity
-and Faraday waves in 2D $(x, z)$ and 3D $(x, y, z)$.
+Extensions to [`src/layered/`](/src/layered/) for variable-density/viscosity
+flows, viscous free-surface and interfacial waves, and $M$-phase immiscible
+stacks in 2D and 3D.
 
-## Headers
+## Core Overrides
 
-* [`horizontal_diffusion.h`](horizontal_diffusion.h): Multi-layer
-  `implicit_horizontal_diffusion()` built on
-  [`acastillo/solve/solve.h`](../solve/solve.h).
-* [`viscous_surface.h`](viscous_surface.h): Linearized viscous free-surface
-  boundary conditions (horizontal diffusion, zero tangential stress,
-  incompressibility, and normal viscous stress).
+* [`properties.h`](properties.h): Shared per-layer and local `rho`/`mu` primitives.
+* [`hydro.h`](hydro.h): Momentum-conserving BCG advection, `event baroclinic`, and density-scaled `hpg()`.
+* [`hydro-tension.h`](hydro-tension.h): Top-layer density scaling for free-surface tension.
+* [`implicit.h`](implicit.h): Density-weighted barotropic solver with rigid-lid support.
+* [`nh.h`](nh.h): Non-Boussinesq Keller-box projection and vertical $w$-diffusion.
+* [`diffusion.h`](diffusion.h): Harmonic dynamic-viscosity vertical diffusion with interfacial stress jump `dtau`.
+* [`remap.h`](remap.h): Per-phase vertical remapping and coupled $(\rho, \rho\mathbf{u})$ conservation.
 
-## Examples
+## Add-Ons
 
-* [`tests/viscous_lamb_1d.c`](tests/viscous_lamb_1d.c): Linear 1D viscous wave
-  dissipation against Lamb (1932) (adapted from
-  [`src/test/viscous.c`](/src/test/viscous.c)).
-* [`tests/faraday_kumar_1d.c`](tests/faraday_kumar_1d.c): Linear 1D Faraday
-  wave growth rate against Kumar (1996, Fig. 1).
+* [`baroclinic.h`](baroclinic.h): Non-Boussinesq hydrostatic baroclinic pressure anomaly.
+* [`horizontal_diffusion.h`](horizontal_diffusion.h): Implicit conservative variable-$(\rho, \mu)$ horizontal diffusion.
+* [`viscous_surface.h`](viscous_surface.h): Linearized viscous free-surface boundary conditions.
+* [`viscous_interface.h`](viscous_interface.h): Linearized tangential and normal viscous stress jumps at internal interfaces.
+* [`multi-phase.h`](multi-phase.h): $M$-phase immiscible setup and explicit internal buoyancy/Laplace pressure.
+* [`coupled-helmholtz.h`](coupled-helmholtz.h): Standalone coupled $M \times M$ Helmholtz--capillary multigrid solver.
+* [`multi-phase-implicit.h`](multi-phase-implicit.h): Time-implicit multi-phase buoyancy and surface tension via `coupled-helmholtz.h`.
+* [`two-phase.h`](two-phase.h) / [`two-phase-implicit.h`](two-phase-implicit.h): Two-fluid convenience wrappers.
+
+## Tests
+
+* [`tests/viscous_lamb_1d.c`](tests/viscous_lamb_1d.c): 1D viscous wave damping (Lamb, 1932).
+* [`tests/faraday_kumar_1d.c`](tests/faraday_kumar_1d.c): 1D Faraday instability (Kumar, 1996).
+* [`tests/viscous_two_phase.c`](tests/viscous_two_phase.c): Two-fluid interfacial wave damping (Harrison, 1908; Prosperetti, 1981).
+* [`tests/viscous_two_phase_boussinesq.c`](tests/viscous_two_phase_boussinesq.c): Boussinesq counterpart using [`isopycnal.h`](/src/layered/isopycnal.h).
+* [`tests/pb06_zigzag.c`](tests/pb06_zigzag.c): Two-fluid Faraday zigzag mode (Pototsky & Bestehorn, 2016).
+* [`tests/pb06_varicose.c`](tests/pb06_varicose.c): Two-fluid Faraday varicose mode (Pototsky & Bestehorn, 2016).
+* [`tests/kt94_faraday.c`](tests/kt94_faraday.c): Deep two-fluid capillary Faraday instability (Kumar & Tuckerman, 1994).
+* [`tests/lock_exchange_boussinesq.c`](tests/lock_exchange_boussinesq.c): Rigid-lid Boussinesq lock-exchange (Berntsen et al., 2006 / `src/test/kh.c`).
+* [`tests/lock_exchange_nb.c`](tests/lock_exchange_nb.c): Non-Boussinesq $10{:}1$ $\rho$, $100{:}1$ $\mu$ lock-exchange (Lowe et al., 2005; Birman et al., 2005).
+* [`tests/coupled_helmholtz.c`](tests/coupled_helmholtz.c): Standalone $O(\Delta^2)$ convergence test for `coupled-helmholtz.h`.
+* [`tests/three_fluid_implicit.c`](tests/three_fluid_implicit.c): Three-fluid thin-film standing wave at $10\times\Delta t_{\text{cap}}$.
 */

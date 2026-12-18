@@ -14,6 +14,9 @@ Uses [`acastillo/layered/viscous_surface.h`](../layered/viscous_surface.h):
 - [`annulus.c`](layered/annulus.c) — submerged annular channel
 - [`circle.c`](layered/circle.c) — submerged circular well (4:5 $Q$-pattern)
 - [`france.c`](layered/france.c) — submerged France well (4:5 $Q$-pattern)
+- [`zerog_2cols.c`](layered/zerog_2cols.c) — zero-gravity two-column (`LST` / `V20`) capillary Faraday waves
+- [`zerog_4cols.c`](layered/zerog_4cols.c) — zero-gravity four-column (`LST`–`V20`–`LST`–`V20`) capillary Faraday waves
+- [`zerog_6cols.c`](layered/zerog_6cols.c) — zero-gravity six-column (`LST`–`V20`–`LST`–`V20`–`LST`–`V20`) capillary Faraday waves
 
 ### Two-phase VOF ([`vof/`](vof/))
 

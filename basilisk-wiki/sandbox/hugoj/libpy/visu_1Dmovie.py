@@ -7,6 +7,8 @@ Usage:
     visu_1Dmovie stokes/out.nc movie
     visu_1Dmovie stokes/out.nc movie --fps 24 --speed-factor 0.5 --method interp
     visu_1Dmovie stokes/out.nc movie --var eta --L0 2 --T0 1.5 --ylim -0.1 0.1
+    visu_1Dmovie stokes/out.nc movie --shade-var T
+    visu_1Dmovie stokes/out.nc movie --shade-var T --shade-file other/out.nc --shade-cmap turbo --shade-vmin 19 --shade-vmax 21
 
 Run `visu_profile_movie --help` for the full list of options.
 
@@ -25,12 +27,17 @@ from pathlib import Path
 import numpy as np
 
 from tools_1Dplots import (
+    Normalize,
     ProfilePlot,
     add_plot_arguments,
     make_title,
     open_profile_dataset,
     resolve_limits,
+    resolve_shade_baseline,
+    resolve_shade_var,
     select_time,
+    shade_field,
+    shade_ylim,
 )
 
 
@@ -99,12 +106,20 @@ def render_movie1D(
     ylim=None,
     xlabel="x (m)",
     ylabel="z (m)",
-    color="C0",
-    linewidth=1.5,
+    color="k",
+    linewidth=1.0,
     equal_aspect=True,
-    figsize=(6, 3),
-    dpi=100,
+    figsize=(6, 6),
+    dpi=200,
     keep_frames=None,
+    shade=False,
+    shade_var=None,
+    shade_file=None,
+    shade_to="zb",
+    shade_cmap="Greys",
+    shade_vmin=None,
+    shade_vmax=None,
+    shade_alpha=1.0,
     verbose=True,
 ):
     """
@@ -131,7 +146,52 @@ def render_movie1D(
 
     # --- Open dataset ---
     ds = open_profile_dataset(input, skip=skip, y_index=y_index)
+    if var not in ds:
+        raise ValueError(f"variable '{var}' not found. Available: {list(ds.data_vars)}")
+
+    # Shading: the water column is colored (like a pcolormesh) with the
+    # values of a layered variable, on the moving layered mesh — interfaces
+    # z_l(x,t) = shade_to + sum of the h below layer l, from the free surface
+    # down to the baseline (a variable of the dataset, resampled in time at
+    # each frame, or a constant level). --shade-var alone turns shading on.
+    # The shaded variable (and its mesh: h, shade-to) can live in another
+    # NetCDF file (--shade-file).
+    if shade_var is not None:
+        shade = True
+    shade_da = baseline_da = shade_norm = None
+    shade_ds = ds
+    if shade:
+        if shade_file is not None:
+            shade_ds = open_profile_dataset(shade_file, y_index=y_index)
+            if shade_ds.x.size != ds.x.size or not np.allclose(
+                shade_ds.x.values, ds.x.values, atol=1e-4
+            ):
+                print(
+                    "Warning: x coordinates of the shade file differ from the "
+                    "input file — the shaded mesh may not match the profile.",
+                    file=sys.stderr,
+                )
+        shade_da = resolve_shade_var(shade_ds, shade_var)
+        baseline_da = resolve_shade_baseline(shade_ds, shade_to)
+        if "h" not in shade_ds:
+            raise ValueError(
+                "the color shading needs the layered thicknesses 'h' in the "
+                f"shade file. Available variables: {list(shade_ds.data_vars)}"
+            )
+        vmin = shade_vmin if shade_vmin is not None else float(shade_da.min())
+        vmax = shade_vmax if shade_vmax is not None else float(shade_da.max())
+        shade_norm = Normalize(vmin, vmax)
+
+    ylim_auto = ylim is None
     xlim, ylim = resolve_limits(ds, var, xlim=xlim, ylim=ylim, L0=L0)
+    if shade and ylim_auto:
+        # make sure the auto y-limits also cover the (moving) shaded column
+        top_da = shade_ds["h"].sum(dim="level")
+        top_da = top_da + (
+            baseline_da if not isinstance(baseline_da, float) else baseline_da
+        )
+        ylim = shade_ylim(ds, var, top_da, baseline_da)
+
     da = ds[var]
 
     t0 = t_start if t_start is not None else float(ds.time.values[0])
@@ -153,6 +213,12 @@ def render_movie1D(
         print(f"fps: {fps}")
         print(f"Frames: {nframes} (video duration: {nframes / fps:.2f} s)")
         print(f"x-limits: {xlim}  y-limits: {ylim}")
+        if shade:
+            src = f"'{shade_file}'" if shade_file is not None else "input file"
+            print(
+                f"Shading: color = '{shade_var}' from {src} (cmap {shade_cmap}, "
+                f"range {vmin:g}..{vmax:g}), column from '{shade_to}' to the surface"
+            )
         if nframes > ds.time.size:
             print(
                 f"Warning: you asked for {nframes} frames but the file has only {ds.time.size} points."
@@ -171,6 +237,11 @@ def render_movie1D(
         color=color,
         linewidth=linewidth,
         equal_aspect=equal_aspect,
+        shade=shade,
+        shade_cmap=shade_cmap,
+        shade_norm=shade_norm if shade else None,
+        shade_alpha=shade_alpha,
+        shade_label=shade_var or "",
     )
 
     # --- Frame loop ---
@@ -185,7 +256,23 @@ def render_movie1D(
     try:
         for it_video, t_target in enumerate(target_times):
             values = select_time(da, t_target, method).values
-            plot.update(values, make_title(t_target, T0))
+            if shade:
+                h_t = select_time(shade_ds["h"], t_target, method).values
+                bottom_t = (
+                    select_time(baseline_da, t_target, method).values
+                    if not isinstance(baseline_da, float)
+                    else baseline_da
+                )
+                val_t = select_time(shade_da, t_target, method).values
+                field = shade_field(shade_ds.x.values, h_t, bottom_t, val_t)
+            else:
+                field = None
+            plot.update(
+                values,
+                make_title(t_target, T0),
+                x=ds.x.values,
+                field=field,
+            )
             plot.save(tmpdir / f"frame_{it_video:05d}.png")
 
             if verbose and (
@@ -248,6 +335,14 @@ def main(argv=None):
             figsize=args.figsize,
             dpi=args.dpi,
             keep_frames=args.keep_frames,
+            shade=args.shade,
+            shade_var=args.shade_var,
+            shade_file=args.shade_file,
+            shade_to=args.shade_to,
+            shade_cmap=args.shade_cmap,
+            shade_vmin=args.shade_vmin,
+            shade_vmax=args.shade_vmax,
+            shade_alpha=args.shade_alpha,
         )
     except (FileNotFoundError, ValueError, RuntimeError) as e:
         print(f"Error: {e}", file=sys.stderr)

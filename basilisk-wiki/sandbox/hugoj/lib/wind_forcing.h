@@ -10,6 +10,7 @@ Note:
 
 - This file needs to be imported after 'hydro.h' and 'nh.h'
 - Ideally this file should be merged with the a_baro overload into a hydro-wind.h
+- You need to assign a value to Etarget, else the controller will tend to supress the waves
  **/
 
 double ppw = 0. [-1, -2, 1];
@@ -54,6 +55,11 @@ double pw_max = 100. [-1,-2,1];
 
   Energy deficit = E_ini - E(t)
   */
+
+event check_Etarget (i=1){
+  if (Etarget == 0.)
+    fprintf(stderr, "WARNING: Etarget = 0., the forcing is not active.\n-> check how you assign Etarget variable.");
+}
 
 event update_pw (i++)
 {

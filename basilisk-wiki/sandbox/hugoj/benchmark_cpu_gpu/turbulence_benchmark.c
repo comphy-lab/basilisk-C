@@ -18,7 +18,7 @@ is constant at $256^2$ but can be change using command line
 arguments. */
 
 int main (int argc, char * argv[]) {
-  init_grid (argc > 1 ? atoi(argv[1]) : 256);
+  init_grid (argc > 1 ? atoi(argv[1]) : 1024);
   run();
 }
 
@@ -41,19 +41,24 @@ The expected output is like the movie below
 ![Evolution of the vorticity](https://basilisk.fr/src/examples/turbulence/omega.mp4)(autoplay loop) */
 
 #if !BENCHMARK
-event output (t += 1; t <= 1000) {
+event output (t += 1; t <= 2000) {
   output_ppm (omega, min = -0.3, max = 0.3, file = "omega.mp4");
 }
 #endif
 
-event snap_ini (t=0) {
-  output_ppm (omega, min = -0.3, max = 0.3, file = "omega_ini");
+event snap_ini (t=100) {
+  output_ppm (omega, min = -0.3, max = 0.3, file = "omega_ini.png");
 }
-event snap_end (t=1000) {
-  output_ppm (omega, min = -0.3, max = 0.3, file = "omega_end");
+event snap_end (t= 2000) {
+  output_ppm (omega, min = -0.3, max = 0.3, file = "omega_end.png");
 }
 
-
+#if BENCHMARK
+event reset_timer (i = 2)
+{
+  reset_perf();
+}
+#endif // BENCHMARK
 
 #if !BENCHMARK
 #if _GPU && SHOW

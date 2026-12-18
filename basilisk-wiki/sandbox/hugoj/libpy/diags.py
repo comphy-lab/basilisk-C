@@ -133,15 +133,12 @@ def grad_dir(
 
 def grad_velocities(ds, grid, uname=["u.x", "u.y", "u.z"], zvar="z", compute=False):
     """
-    Computes the gradient of velocities from a velocity field named u.x u.y u.z
-
-    INPUTS:
-        ds: xr.Dataset
-        grid: xgcm grid
-    OUTPUTS:
-        ds: xr.Dataset, the updated dataset
-        update: bool, whether the dataset has been modified or not
+    Computes the gradient of velocities from a velocity field named u.x u.y u.z.
+    Works for 2D simulations (no y axis): y- and v-gradients are zero-filled,
+    so vorticity() and dissipation() run unchanged.
     """
+    has_y = "Y" in grid.axes and uname[1] in ds.keys() and "y" in ds[uname[0]].dims
+
     update = False
     for var in ["dudz", "dudy", "dudx", "dvdz", "dvdy", "dvdx", "dwdz", "dwdy", "dwdx"]:
         if var not in ds.keys():
@@ -150,22 +147,27 @@ def grad_velocities(ds, grid, uname=["u.x", "u.y", "u.z"], zvar="z", compute=Fal
     if update:
         delta = ds.x[1] - ds.x[0]
         dudx = grid.interp(grid.diff(ds[uname[0]], "X"), "X") / delta
-        dudy = grid.interp(grid.diff(ds[uname[0]], "Y"), "Y") / delta
         dudzl = grid.interp(grid.diff(ds[uname[0]], "Z"), "Z")
-        dvdx = grid.interp(grid.diff(ds[uname[1]], "X"), "X") / delta
-        dvdy = grid.interp(grid.diff(ds[uname[1]], "Y"), "Y") / delta
-        dvdzl = grid.interp(grid.diff(ds[uname[1]], "Z"), "Z")
         dwdx = grid.interp(grid.diff(ds[uname[2]], "X"), "X") / delta
-        dwdy = grid.interp(grid.diff(ds[uname[2]], "Y"), "Y") / delta
         dwdzl = grid.interp(grid.diff(ds[uname[2]], "Z"), "Z")
 
+        if has_y:
+            dudy = grid.interp(grid.diff(ds[uname[0]], "Y"), "Y") / delta
+            dvdx = grid.interp(grid.diff(ds[uname[1]], "X"), "X") / delta
+            dvdy = grid.interp(grid.diff(ds[uname[1]], "Y"), "Y") / delta
+            dwdy = grid.interp(grid.diff(ds[uname[2]], "Y"), "Y") / delta
+            dvdzl = grid.interp(grid.diff(ds[uname[1]], "Z"), "Z")
+        else:
+            # 2D (x, z): no y direction, v == 0 identically -> all these are 0
+            zero = xr.zeros_like(ds[uname[0]])
+            dudy, dvdx, dvdy, dwdy, dvdzl = zero, zero, zero, zero, zero
+
         if len(ds[zvar].shape) > 1:
-            dzdx = grid.interp(grid.diff(ds.z, "X"), "X") / delta
-            dzdy = grid.interp(grid.diff(ds.z, "Y"), "Y") / delta
-            dzdzl = grid.interp(grid.diff(ds.z, "Z"), "Z")
+            dzdx = grid.interp(grid.diff(ds[zvar], "X"), "X") / delta
+            dzdzl = grid.interp(grid.diff(ds[zvar], "Z"), "Z")
+            dzdy = grid.interp(grid.diff(ds[zvar], "Y"), "Y") / delta if has_y else 0.0
         else:
             dzdx, dzdy, dzdzl = 0.0, 0.0, 1.0
-        # print('Fields interpolated!')
 
         ds["dudz"] = dudzl / dzdzl
         ds["dudy"] = dudy - ds["dudz"] * dzdy
@@ -185,6 +187,62 @@ def grad_velocities(ds, grid, uname=["u.x", "u.y", "u.z"], zvar="z", compute=Fal
         gc.collect()
 
     return ds, update
+
+
+# def grad_velocities(ds, grid, uname=["u.x", "u.y", "u.z"], zvar="z", compute=False):
+#     """
+#     Computes the gradient of velocities from a velocity field named u.x u.y u.z
+#
+#     INPUTS:
+#         ds: xr.Dataset
+#         grid: xgcm grid
+#     OUTPUTS:
+#         ds: xr.Dataset, the updated dataset
+#         update: bool, whether the dataset has been modified or not
+#     """
+#     update = False
+#     for var in ["dudz", "dudy", "dudx", "dvdz", "dvdy", "dvdx", "dwdz", "dwdy", "dwdx"]:
+#         if var not in ds.keys():
+#             update = True
+#
+#     if update:
+#         delta = ds.x[1] - ds.x[0]
+#         dudx = grid.interp(grid.diff(ds[uname[0]], "X"), "X") / delta
+#         dudy = grid.interp(grid.diff(ds[uname[0]], "Y"), "Y") / delta
+#         dudzl = grid.interp(grid.diff(ds[uname[0]], "Z"), "Z")
+#         dvdx = grid.interp(grid.diff(ds[uname[1]], "X"), "X") / delta
+#         dvdy = grid.interp(grid.diff(ds[uname[1]], "Y"), "Y") / delta
+#         dvdzl = grid.interp(grid.diff(ds[uname[1]], "Z"), "Z")
+#         dwdx = grid.interp(grid.diff(ds[uname[2]], "X"), "X") / delta
+#         dwdy = grid.interp(grid.diff(ds[uname[2]], "Y"), "Y") / delta
+#         dwdzl = grid.interp(grid.diff(ds[uname[2]], "Z"), "Z")
+#
+#         if len(ds[zvar].shape) > 1:
+#             dzdx = grid.interp(grid.diff(ds.z, "X"), "X") / delta
+#             dzdy = grid.interp(grid.diff(ds.z, "Y"), "Y") / delta
+#             dzdzl = grid.interp(grid.diff(ds.z, "Z"), "Z")
+#         else:
+#             dzdx, dzdy, dzdzl = 0.0, 0.0, 1.0
+#         # print('Fields interpolated!')
+#
+#         ds["dudz"] = dudzl / dzdzl
+#         ds["dudy"] = dudy - ds["dudz"] * dzdy
+#         ds["dudx"] = dudx - ds["dudz"] * dzdx
+#         ds["dvdz"] = dvdzl / dzdzl
+#         ds["dvdy"] = dvdy - ds["dvdz"] * dzdy
+#         ds["dvdx"] = dvdx - ds["dvdz"] * dzdx
+#         ds["dwdz"] = dwdzl / dzdzl
+#         ds["dwdy"] = dwdy - ds["dwdz"] * dzdy
+#         ds["dwdx"] = dwdx - ds["dwdz"] * dzdx
+#
+#         if compute:
+#             ds.compute()
+#             print("Fields gradient computed!")
+#
+#         del (dudx, dudy, dudzl, dvdx, dvdy, dvdzl, dwdx, dwdy, dwdzl, dzdx, dzdy, dzdzl)
+#         gc.collect()
+#
+#     return ds, update
 
 
 def vorticity(ds, grid):

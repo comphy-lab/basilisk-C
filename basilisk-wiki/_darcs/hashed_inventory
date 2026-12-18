@@ -1,4 +1,4 @@
-pristine:57678a29a1fd33fdbb20dc83fd2d0b0e1173fdea01e2931470626addf44de173
+pristine:6d91d651c6d7df61a8adf5c8743d0944bbb2fa12070dd9810d8a60112a5aa1dd
 Starting with inventory:
 0000813987-628d164d39a1d82699a5748e94edf693e5eb9a9f95a23cdf237f7153776390af
 [TAG release-26-11-14
@@ -898,3 +898,78 @@ hugoj <hugo.jacquet.work@gmail.com>**20261214132851
  Ignore-this: 943c62e5d1b23212bd0c6107946d78218cf7544152658dbd589b0268470fed357c3de524544ea26
 ] 
 hash: 0000005361-1b3a40ac441ef8f1fafbc884c263ca21e0c08d12be36ca3252ca73ac265efc88
+[update README
+Hugo Jacquet <hugo.jacquet.work@gmail.com>**20261216154347
+ Ignore-this: 335cb734086310d87f017bd72475711c8c2a72360c69d64fe528e5e321273d3f0141a754fae9f072
+] 
+hash: 0000029385-103d76edfda97cf4e5251b9391f81b9c3ea4107acc32cbbb0cc62906451f34be
+[update gpu benchmark
+Hugo Jacquet <hugo.jacquet.work@gmail.com>**20261216154730
+ Ignore-this: 3ef57d13c4f53e404341bb4f4a1f6d0fc881bfaa4e35ef67db48bd118458eb000eba37761d4ff20
+] 
+hash: 0000433006-47bb19fea675d727c388ec63fb39151680543888eb661b1274428b97efb0a859
+[add a check that Etarget is not 0
+Hugo Jacquet <hugo.jacquet.work@gmail.com>**20261216154758
+ Ignore-this: 22733a2609e2468b6e213647d2f33ead2588bb30a27e06d8a7f672956e26448844f88d2b56dee16a
+] 
+hash: 0000000542-ae51ea6b9b9fb076094e2d30c6b965ba200448dece3ae497891afe7eede99c2c
+[small fix
+Hugo Jacquet <hugo.jacquet.work@gmail.com>**20261216154830
+ Ignore-this: b3132a6f9269439f24671708c74fe2b796ba596e2131342e050a9cf5c2204bbfe7dc43345443bf6e
+] 
+hash: 0000000407-6532e659e2c14f492bca46d59090649ceceb3aa9190c2b23df52c0cdb22b312c
+[add ability to read/compute diags in 2D (Basilisk 1D)
+Hugo Jacquet <hugo.jacquet.work@gmail.com>**20261216154903
+ Ignore-this: 47cdeb4aacc5871811ae83e0ff56de16827b1d6a4fd5a7ad57a7857852c0b00187adc46e63c119dc
+] 
+hash: 0000006625-1f2f6f80f4822c8337e0961fa2b17f461741bc4d89b6f6a69117527f45103258
+[better 1D movie/snapshot with shading and optional diagnostic file (vorticity)
+Hugo Jacquet <hugo.jacquet.work@gmail.com>**20261216154943
+ Ignore-this: f037c597ba9c09af9e6f0d3d2274d4e1f104dd56bc1c0078b3f28270ae4ec9aae3f9ab8ac69fa06e
+] 
+hash: 0000018039-281ce3e07ca819ec5bc1808c87b4e235a4d4650beb9770347d02ba58bd2dd24e
+[1D Stokes wave for long, WIP 2D with y variability
+Hugo Jacquet <hugo.jacquet.work@gmail.com>**20261216155028
+ Ignore-this: b0f8a22862de4204cd2d8225e2df79ab13037441e9429620730e9144b3a8aac6285e5fbedb29df63
+] 
+hash: 0000015247-2e11b7cd90bd5fbba63bc180039741347c391beda0551063005b34835c8c21b5
+[cleaner windinput tests
+Hugo Jacquet <hugo.jacquet.work@gmail.com>**20261216155121
+ Ignore-this: 3f2c7c90312c4a48c1b44a031ffe0716a7ac88a745766ea51d3e8fe9e40189bbf4383d47527e00c7
+] 
+hash: 0000017558-e272311c44a5147c3e511ef5e3fef550f1da7a0300d7dc09ff1d15a8c9c07344
+[acastillo/layered: add non-Boussinesq variable-(rho,mu) and coupled M-phase multilayer solver with verification tests
+Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**20261217094329
+ Ignore-this: 80f005801f06484cdd190517bbcc13887304cc5377e2c5bc2cff0a4df6b41c75afc881bc0ed5d22e
+] 
+hash: 0000182967-04c5c869b43c8c41e010aecda788dafc4ebba704659d33bf5507b9b9902c7874
+[acastillo/faraday_waves: add zero-gravity 2-, 4-, and 6-column capillary Faraday wave examples
+Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**20261217094330
+ Ignore-this: 391dc3b503f9d76dd01f3c4801de870aecd66587bb48baa609a500fba6f667701c76625753f7a62b
+] 
+hash: 0000032503-0731cda7211f25c4ae69c091185ea7fb2a372ba2fffae1bae6409ef9f68533aa
+[Two phase regularized solver
+dfuster <dfuster@gmail.com>**20261217152026
+ Ignore-this: 48ef0760e80debe5de70a8996b32c1e047c872a37a2f02d0f62f66854f95b4570188bc6a13c51f46
+] 
+hash: 0000003440-51c0f44a8c0d538e464b0dd4d7c1732c794bbcd8a631764f7aadacef17a91363
+[Example of RT at high Reynolds using regularized VoF
+dfuster <dfuster@gmail.com>**20261217154823
+ Ignore-this: f285feaf80e300adf4f17a69e170ac0add11e010bebcb97cb6b771a6ce84d98648e9a25efb6c227d
+] 
+hash: 0000003005-0fd56aa35b7c44f52cacfaa75ec705fdf79a92048b74814cba51b68aaeed12ca
+[comparison
+dfuster <dfuster@gmail.com>**20261217155325
+ Ignore-this: 27041aacc8ddc57e3a5c9ef59f80b1fce713e37dfb1c8b23396affc85b7d15c19b09cdf98356850f
+] 
+hash: 0000000308-eacb14a66d1e9c29c81c6c7dd34acc1db4942622fd174f1c0350963d5a9925a4
+[Example of RT at high Reynolds using standard VoF
+dfuster <dfuster@gmail.com>**20261217155348
+ Ignore-this: 1e69ebef32f76489b989bca03a7a6c7d0a2f461946ef5c39cded10795c101807466420a7aff7f152
+] 
+hash: 0000002680-f7db6264b6e2aaf7d750245081705aefed045df18aa3803409a35d04cf7d9153
+[reference to an example
+dfuster <dfuster@gmail.com>**20261217164027
+ Ignore-this: 45a158e4b0eaf348975684b537465a442162fad3b0157978c1ab3c2d3217a8009609ce98fc37836a
+] 
+hash: 0000000296-d79c516e2dc53b3b1955f20db8299101353bfb25d06356ee90abe23d5976f7b2

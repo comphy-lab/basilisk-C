@@ -11,15 +11,24 @@ Here we propose solving the backward-Euler Helmholtz system
 
 $$
 \displaystyle
-\frac{h_l^{n+1}}{L_0} s_l^{n+1} - \Delta t\,\nabla_h\!\cdot\!\left(\frac{h_l}{L_0} D \nabla_h s_l^{n+1}\right)
-= \frac{h_l^{n+1}}{L_0} s_l^n, \qquad l = 0,\dots,N_l - 1,
+\frac{\rho_l h_l^{n+1}}{L_0} s_l^{n+1}
+- \Delta t\,\nabla_h\!\cdot\!\left(\frac{\mu_f h_l}{L_0}\nabla_h s_l^{n+1}\right)
+= \frac{\rho_l h_l^{n+1}}{L_0} s_l^n, \qquad l = 0,\dots,N_l - 1,
 $$
 
 for all $N_l$ layers simultaneously, preserving vector normal/tangential
-boundary conditions across every layer.
+boundary conditions across every layer. When local viscosity `mu` (or `rho`)
+is active, face values $\mu_f$ default to harmonic averaging
+(`mu_harmonic = true`) to prevent stress overshoots across sharp viscosity
+contrasts; pass `use_mu = false` when diffusing passive tracers with
+diffusivity $D$ (or per-layer `Dl`).
 */
 
 #include "acastillo/solve/solve.h"
+
+#ifndef D_l
+# define D_l(D, Dl, l) ((Dl) ? (Dl)[l] : (D))
+#endif
 
 #if dimension == 1
 # define _hdiff_op(s) ((alpha.x[1]*(s[1] - s[]) - alpha.x[]*(s[] - s[-1]))/sq(Delta) + lambda[]*s[])
@@ -28,24 +37,77 @@ boundary conditions across every layer.
                         alpha.y[0,1]*(s[0,1] - s[]) - alpha.y[]*(s[] - s[0,-1]))/sq(Delta) + lambda[]*s[])
 #endif
 
-static inline mgstats implicit_horizontal_diffusion_ml (scalar * list, double D, double dt)
+bool mu_harmonic = true;
+
+static inline double _hdiff_avg (double a, double b)
+{
+  if (mu_harmonic)
+    return (a > 0. && b > 0.) ? 2.*a*b/(a + b) : 0.;
+  return 0.5*(a + b);
+}
+
+static inline mgstats implicit_horizontal_diffusion_ml (scalar * list, double D,
+                                                        double dt,
+                                                        double * Dl = NULL,
+                                                        bool use_mu = true)
 {
   mgstats mg = {0};
-  if (D > 0.) {
+#ifdef rho_l
+  bool active = (use_mu && (mu.i >= 0 || mul != NULL)) || Dl || D > 0.;
+#else
+  (void) use_mu;
+  bool active = Dl || D > 0.;
+#endif
+  if (active) {
+#ifdef rho_l
+    if (use_mu && mu.i >= 0)
+      boundary ({mu});
+    if (use_mu && rho.i >= 0)
+      boundary ({rho});
+#endif
     scalar b = new scalar[nl], lambda = new scalar[nl];
     face vector alpha = new face vector[nl];
     foreach_face()
-      foreach_block_inner()
-        alpha.x[] = 2.*dt*D*hf.x[]*fm.x[]/((cm[-1] + cm[])*L0);
+      foreach_block_inner() {
+	double muf = D_l (D, Dl, point.l);
+#ifdef rho_l
+	if (use_mu) {
+	  if (mu.i >= 0)
+	    muf = _hdiff_avg (mu[-1], mu[]);
+	  else if (mul)
+	    muf = mul[point.l];
+	  else if (rho.i >= 0)
+	    muf = D*_hdiff_avg (rho[-1] > 0. ? rho[-1] : rho0,
+				rho[]   > 0. ? rho[]   : rho0);
+	  else
+	    muf = D_l (D, Dl, point.l)*rho_l (point.l);
+	}
+#endif
+	alpha.x[] = 2.*dt*muf*hf.x[]*fm.x[]/((cm[-1] + cm[])*L0);
+      }
     foreach()
-      foreach_block_inner()
-        lambda[] = - cm[]*max(h[], dry)/L0;
+      foreach_block_inner() {
+#ifdef rho_l
+	double rval = use_mu ? cell_rho (rho) : 1. [0];
+#else
+	double rval = 1. [0];
+#endif
+	lambda[] = - cm[]*max(h[], dry)*rval/L0;
+      }
     restriction ((scalar *){alpha, lambda});
     for (scalar s in list) {
       foreach()
         foreach_block_inner()
           b[] = lambda[]*s[];
-      mg = solve (s, _hdiff_op(s), b[]);
+      mgstats mgs = solve (s, _hdiff_op(s), b[]);
+      if (mgs.i >= mg.i)
+        mg.i = mgs.i;
+      if (mgs.resa >= mg.resa)
+        mg.resa = mgs.resa;
+      if (mgs.nrelax >= mg.nrelax)
+        mg.nrelax = mgs.nrelax;
+      mg.resb = max(mg.resb, mgs.resb);
+      mg.minlevel = mgs.minlevel;
     }
     delete ((scalar *){b, lambda, alpha});
   }
@@ -54,7 +116,7 @@ static inline mgstats implicit_horizontal_diffusion_ml (scalar * list, double D,
 
 #define implicit_horizontal_diffusion implicit_horizontal_diffusion_ml
 
-/** 
+/**
 ## See also
 
 * [`viscous_surface.h`](viscous_surface.h) — viscous free-surface boundary
