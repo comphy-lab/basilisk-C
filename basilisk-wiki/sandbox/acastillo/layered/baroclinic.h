@@ -22,15 +22,41 @@ $$
   q'(x,y,z) &= g \int_z^{\eta} \big(\rho(x,y,z') - \bar{\rho}(z')\big)\,dz'.
 \end{aligned}
 $$
-Here $\bar{\rho}_l = \mathrm{rhol}[l]$ when phase-reference densities are
-active (e.g. with [`multi-phase.h`](multi-phase.h) or
-[`multi-phase-implicit.h`](multi-phase-implicit.h), avoiding double-counting
-sharp immiscible phase jumps) and $\bar{\rho}_l = \rho_0$ otherwise.
+Here $\bar{\rho}_l$ is the phase reference density (`rho_ref`, when
+[`multi-phase.h`](multi-phase.h) or
+[`multi-phase-implicit.h`](multi-phase-implicit.h) is active, avoiding
+double-counting sharp immiscible phase jumps) and $\bar{\rho}_l = \rho_0$
+otherwise.
 */
+
+scalar rho_ref = {-1};
+static bool _own_rho_ref = false;
 
 event defaults (i = 0)
 {
-  init_local_rho();
+  init_local_rho (advect_rho = true);
+#ifdef MULTI_PHASE_H
+  if (rho_ref.i < 0) {
+    rho_ref = new scalar[nl];
+    _own_rho_ref = true;
+    for (int k = 0; k < n_phases; k++) {
+      double rk = multi_rho[k];
+      int l0 = multi_l0[k], l1 = multi_l1[k];
+      foreach()
+        foreach_layer_range (l0, l1)
+          rho_ref[] = rk;
+    }
+  }
+#endif
+}
+
+event cleanup (t = end, last)
+{
+  if (_own_rho_ref && rho_ref.i >= 0) {
+    delete ({rho_ref});
+    rho_ref = (scalar){-1};
+    _own_rho_ref = false;
+  }
 }
 
 /**
@@ -53,7 +79,7 @@ event baroclinic (i++)
     foreach() {
       double ph = 0.;
       for (point.l = nl - 1; point.l >= 0; point.l--) {
-        double rref = rhol ? rhol[point.l] : rho0;
+        double rref = rho_ref.i >= 0 ? rho_ref[] : rho0;
         ph += G*(rho[] - rref)*h[];
         q[] = ph;
       }

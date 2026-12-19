@@ -57,10 +57,21 @@ void geometric_beta (double rmin, bool top, int l0 = 0, int nlb = 0)
     nlb = nl - l0;
   if (rmin <= 0. || rmin >= 1. || nlb < 2)
     return;
-  double r = 1. + 2.*(1./rmin - 1.)/(nlb - 1.);
-  double hmin = (r - 1.)/(pow(r, nlb) - 1.);
+  double target = rmin/nlb;
+  double lo = 1. + 1e-12, hi = 2.;
+  while ((hi - 1.)/(pow (hi, nlb) - 1.) > target)
+    hi *= 2.;
+  for (int it = 0; it < 60; it++) {
+    double mid = 0.5*(lo + hi);
+    if ((mid - 1.)/(pow (mid, nlb) - 1.) > target)
+      lo = mid;
+    else
+      hi = mid;
+  }
+  double r = 0.5*(lo + hi);
+  double hmin = (r - 1.)/(pow (r, nlb) - 1.);
   for (int l = 0; l < nlb; l++)
-    beta[l0 + l] = hmin*pow(r, top ? nlb - 1 - l : l);
+    beta[l0 + l] = hmin*pow (r, top ? nlb - 1 - l : l);
 }
 
 /**
@@ -71,7 +82,7 @@ the remapping (defined by *beta*). */
 trace
 void vertical_remapping (scalar h, scalar * tracers)
 {
-  int nvar = list_len(tracers);
+  const int nvar = list_len(tracers);
   int v_rho = -1;
   if (rho.i >= 0) {
     int v = 0;
@@ -82,15 +93,18 @@ void vertical_remapping (scalar h, scalar * tracers)
     }
   }
   const bool do_conserving = (momentum_conserving && v_rho >= 0);
+#if HALF
+  const bool has_phase = (phase != NULL);
+#endif
 #if USE_PPR
   int ndof = 1;
 #endif
-  foreach() {
-    for (int l0 = 0, l1; l0 < nl; l0 = l1) {
-      next_phase (l0, l1);
-      int ns = l1 - l0, npos = ns + 1;
-      if (ns < 2)
-	continue;
+  for (int l0 = 0, l1; l0 < nl; l0 = l1) {
+    next_phase (l0, l1);
+    const int ns = l1 - l0, npos = ns + 1;
+    if (ns < 2)
+      continue;
+    foreach() {
 #if HALF
       double H0 = 0., H1 = 0., H;
       foreach_layer_range (l0, l1) {
@@ -113,9 +127,9 @@ void vertical_remapping (scalar h, scalar * tracers)
 	  int j = point.l - l0;
 	  zpos[j+1] = zpos[j] + max(h[], dry);
 #if HALF
-	  if (!phase && point.l < nl/2)
+	  if (!has_phase && point.l < nl/2)
 	    h[] = 2.*H0*beta[point.l];
-	  else if (!phase)
+	  else if (!has_phase)
 	    h[] = 2.*H1*beta[point.l];
 	  else
 	    h[] = H*beta[point.l];

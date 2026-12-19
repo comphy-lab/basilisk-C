@@ -1,30 +1,130 @@
-/**
-# Non-Boussinesq, Viscous, and Multi-Phase Multilayer Solver (`layered/`)
+# Non-Boussinesq, Viscous, and Multi-Phase Multilayer Solver
 
 Extensions to [`src/layered/`](/src/layered/) for variable-density/viscosity
 flows, viscous free-surface and interfacial waves, and $M$-phase immiscible
-stacks in 2D and 3D.
+stacks in 2D and 3D. The base vertically-Lagrangian multilayer formulation is
+described in [Popinet (2020)](#popinet2020) and [De Vita et al. (2019)](#devita2019).
 
-## Core Overrides
+## Governing Equations
+
+Starting from the upstream Boussinesq multilayer equations, the modules in this
+directory add four sets of terms (highlighted in blue):
+
+1. **Non-Boussinesq variable density & baroclinic pressure**
+   ([`hydro.h`](hydro.h), [`properties.h`](properties.h),
+   [`implicit.h`](implicit.h), [`nh.h`](nh.h), [`baroclinic.h`](baroclinic.h)):
+   $$
+   \begin{aligned}
+     \partial_t h_k + \mathbf{\nabla}\cdot(h\mathbf{u})_k &= 0, \\
+     {\color{blue}\partial_t (h\rho)_k + \mathbf{\nabla}\cdot(h\rho\mathbf{u})_k} &= 0, \\
+     \partial_t (h{\color{blue}\rho}\mathbf{u})_k
+     + \mathbf{\nabla}\cdot(h{\color{blue}\rho}\mathbf{u}\mathbf{u})_k
+     &= -{\color{blue}\rho_0} g h_k \mathbf{\nabla}\eta
+     {\color{blue}- \mathbf{\nabla}(h q')_k + [q'\mathbf{\nabla}z]_k}
+     - \mathbf{\nabla}(h\phi)_k + [\phi\mathbf{\nabla}z]_k, \\
+     \partial_t (h{\color{blue}\rho}w)_k
+     + \mathbf{\nabla}\cdot(h{\color{blue}\rho}w\mathbf{u})_k
+     &= -[\phi]_k, \qquad
+     {\color{blue}q'(z) = g \int_z^{\eta} \big(\rho - \bar{\rho}\big)\,dz'},
+   \end{aligned}
+   $$
+   where $\rho_0$ is the top reference density, $\bar{\rho}_k = \mathrm{multi\_rho}[p]$
+   when immiscible phase densities are active ($\rho_0$ otherwise), and a rigid
+   lid ($\partial_t \eta = 0$) is selected by setting `rigid = true`.
+
+2. **Multi-phase immiscible interfaces & surface tension**
+   ([`hydro-tension.h`](hydro-tension.h), [`multi-phase.h`](multi-phase.h),
+   [`multi-phase-implicit.h`](multi-phase-implicit.h)):
+   for $M$ stacked immiscible phases with interface elevations $z_m$
+   ($m = 0, \dots, M-1$, $z_{M-1} = \eta$), density jumps
+   $\Delta\rho_m = \rho_m - \rho_{m+1}$ ($\rho_M = 0$), and interfacial
+   tensions $\sigma_m$, every layer $k$ in phase $p$ experiences the cumulative
+   interfacial pressure gradient
+   $$
+   {\color{blue}-\frac{h_k}{\rho_k}\sum_{m=p}^{M-1} \mathbf{\nabla} P_m(z_m),
+   \qquad P_m(z_m) = \Delta\rho_m\, g\, z_m - \sigma_m \kappa_m(z_m)},
+   $$
+   integrated either explicitly (`multi-phase.h`) or via a coupled $M\times M$
+   time-implicit Helmholtz--biharmonic solve (`multi-phase-implicit.h` +
+   [`coupled-helmholtz.h`](../solve/coupled-helmholtz.h)).
+
+3. **Variable-viscosity diffusion & top/bottom Navier-slip**
+   ([`diffusion.h`](diffusion.h),
+   [`horizontal_diffusion.h`](horizontal_diffusion.h),
+   [`implicit_diffusion.h`](implicit_diffusion.h)):
+   $$
+   \partial_t (h\rho\mathbf{u})_k =
+   {\color{blue}\mathbf{\nabla}_h\cdot(\mu_h h \mathbf{\nabla}_h \mathbf{u})_k
+   + \left[\mu_v \partial_z \mathbf{u}\right]_k},
+   $$
+   with harmonic dynamic-viscosity weighting across viscosity jumps, bottom
+   and top Navier-slip BCs
+   $s|_{b,t} = s_{b,t} + \lambda_{b,t}\,\partial_z s|_{b,t}$
+   (defaulting to no-slip bottom $\lambda_b = 0$ and free-slip/Neumann top
+   $\lambda_t = \infty$), solved either split (`diffusion.h` +
+   `horizontal_diffusion.h`) or unsplit via
+   [`solve_column()`](../solve/solve_column.h) (`implicit_diffusion.h`).
+
+4. **Linearized viscous free-surface & interfacial stress continuity**
+   ([`viscous_surface.h`](viscous_surface.h),
+   [`viscous_interface.h`](viscous_interface.h)):
+   continuity of the full viscous stress tensor across $z = \eta$ and across
+   each internal interface $z = z_I$ contributes
+   $$
+   {\color{blue}
+   \Delta\boldsymbol{\tau}_I = (\mu_- - \mu_+)\,\mathbf{\nabla}_h w_I,
+   \qquad
+   \Delta p_{\text{visc},I} = -2(\mu_- - \mu_+)\,\mathbf{\nabla}_h\cdot\mathbf{u}_{h,I}},
+   $$
+   together with $\partial_z \mathbf{u}_h|_\eta = -\mathbf{\nabla}_h w|_\eta$
+   (`dut`) and $\partial_z w|_\eta = -\mathbf{\nabla}_h\cdot\mathbf{u}_h|_\eta$
+   (`dwt`) at the free surface.
+
+## Modules
+
+### Core Overrides
 
 * [`properties.h`](properties.h): Shared per-layer and local `rho`/`mu` primitives.
 * [`hydro.h`](hydro.h): Momentum-conserving BCG advection, `event baroclinic`, and density-scaled `hpg()`.
 * [`hydro-tension.h`](hydro-tension.h): Top-layer density scaling for free-surface tension.
 * [`implicit.h`](implicit.h): Density-weighted barotropic solver with rigid-lid support.
-* [`nh.h`](nh.h): Non-Boussinesq Keller-box projection and vertical $w$-diffusion.
-* [`diffusion.h`](diffusion.h): Harmonic dynamic-viscosity vertical diffusion with interfacial stress jump `dtau`.
+* [`nh.h`](nh.h): Non-Boussinesq Keller-box projection with Schur-coupled $(\phi, \eta)$ relaxation and vertical $w$-diffusion.
+* [`diffusion.h`](diffusion.h): Harmonic dynamic-viscosity vertical diffusion with top Navier-slip and interfacial stress jump `dtau`.
 * [`remap.h`](remap.h): Per-phase vertical remapping and coupled $(\rho, \rho\mathbf{u})$ conservation.
 
-## Add-Ons
+### Add-Ons
 
 * [`baroclinic.h`](baroclinic.h): Non-Boussinesq hydrostatic baroclinic pressure anomaly.
 * [`horizontal_diffusion.h`](horizontal_diffusion.h): Implicit conservative variable-$(\rho, \mu)$ horizontal diffusion.
+* [`implicit_diffusion.h`](implicit_diffusion.h): Unsplit anisotropic $(D_h, D_v)$ implicit diffusion via [`solve_column()`](../solve/solve_column.h).
 * [`viscous_surface.h`](viscous_surface.h): Linearized viscous free-surface boundary conditions.
 * [`viscous_interface.h`](viscous_interface.h): Linearized tangential and normal viscous stress jumps at internal interfaces.
 * [`multi-phase.h`](multi-phase.h): $M$-phase immiscible setup and explicit internal buoyancy/Laplace pressure.
-* [`coupled-helmholtz.h`](coupled-helmholtz.h): Standalone coupled $M \times M$ Helmholtz--capillary multigrid solver.
-* [`multi-phase-implicit.h`](multi-phase-implicit.h): Time-implicit multi-phase buoyancy and surface tension via `coupled-helmholtz.h`.
+* [`multi-phase-implicit.h`](multi-phase-implicit.h): Time-implicit multi-phase buoyancy and surface tension via [`coupled-helmholtz.h`](../solve/coupled-helmholtz.h).
 * [`two-phase.h`](two-phase.h) / [`two-phase-implicit.h`](two-phase-implicit.h): Two-fluid convenience wrappers.
+
+## Include & Event-Order Contract
+
+Headers should be included in the standard multilayer order:
+
+~~~c
+#include "acastillo/layered/hydro-tension.h"        // or "acastillo/layered/hydro.h" (pulls properties.h & diffusion.h)
+#include "acastillo/layered/nh.h"                   // or "acastillo/layered/implicit.h"
+#include "acastillo/layered/remap.h"                // optional vertical remapping
+#include "acastillo/layered/baroclinic.h"           // optional spatially varying rho
+#include "acastillo/layered/multi-phase-implicit.h" // or multi-phase.h / two-phase*.h (auto-includes viscous_interface.h with nh.h)
+#include "acastillo/layered/viscous_surface.h"      // optional free-surface viscous BCs
+#include "acastillo/layered/implicit_diffusion.h"   // optional unsplit 3D viscous solve (replaces split diffusion)
+~~~
+
+Within each timestep, events execute in the order:
+
+1. `face_fields`: snapshots $t^n$ interface elevations (`multi-phase-implicit.h`) and computes capillary CFL (`multi-phase.h`, `hydro-tension.h`).
+2. `baroclinic`: adds non-Boussinesq hydrostatic anomaly $q'$ to `ha` (`baroclinic.h`) before `implicit.h` builds its RHS.
+3. `acceleration`: adds free-surface/interfacial viscous normal stress (`viscous_surface.h`, `viscous_interface.h`) and explicit or coupled-implicit interfacial pressure jumps (`multi-phase*.h`), then forms the semi-implicit barotropic RHS (`implicit.h`).
+4. `pressure`: solves for $(\phi, \eta)$ (`nh.h`) or $\eta$ (`implicit.h`).
+5. `viscous_term`: evaluates free-surface (`dut`, `dwt`) and interfacial (`dtau`) shear BCs (`viscous_surface.h`, `viscous_interface.h`), then applies either split vertical+horizontal diffusion (`diffusion.h` + `nh.h`) or the unsplit `solve_column()` pass via `unsplit_viscous_hook` (`implicit_diffusion.h`).
+6. `remap`: per-phase conservative vertical remapping (`remap.h`).
 
 ## Tests
 
@@ -37,6 +137,16 @@ stacks in 2D and 3D.
 * [`tests/kt94_faraday.c`](tests/kt94_faraday.c): Deep two-fluid capillary Faraday instability (Kumar & Tuckerman, 1994).
 * [`tests/lock_exchange_boussinesq.c`](tests/lock_exchange_boussinesq.c): Rigid-lid Boussinesq lock-exchange (Berntsen et al., 2006 / `src/test/kh.c`).
 * [`tests/lock_exchange_nb.c`](tests/lock_exchange_nb.c): Non-Boussinesq $10{:}1$ $\rho$, $100{:}1$ $\mu$ lock-exchange (Lowe et al., 2005; Birman et al., 2005).
-* [`tests/coupled_helmholtz.c`](tests/coupled_helmholtz.c): Standalone $O(\Delta^2)$ convergence test for `coupled-helmholtz.h`.
+* [`tests/nh_solver.c`](tests/nh_solver.c): Standalone convergence test for the coupled $(\phi, \eta)$ non-hydrostatic solver (`nh.h`).
+* [`tests/implicit_diffusion.c`](tests/implicit_diffusion.c): Unsplit anisotropic $(D_h, D_v)$ and variable-$(\rho, \mu)$ diffusion verification.
 * [`tests/three_fluid_implicit.c`](tests/three_fluid_implicit.c): Three-fluid thin-film standing wave at $10\times\Delta t_{\text{cap}}$.
-*/
+* [`tests/magnaudet_couette.c`](tests/magnaudet_couette.c): Two-phase $100{:}1$ Couette flow verifying harmonic dynamic-viscosity diffusion (Magnaudet et al., 2025).
+* [`tests/magnaudet_strain_jump.c`](tests/magnaudet_strain_jump.c): Second-order convergence of the interfacial normal viscous stress jump under pure strain (Magnaudet et al., 2025).
+
+## References
+
+~~~bib
+@hal{popinet2020, hal-02365730}
+
+@hal{devita2019, hal-02295398}
+~~~

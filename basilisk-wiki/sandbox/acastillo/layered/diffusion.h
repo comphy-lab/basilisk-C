@@ -1,3 +1,5 @@
+#include "acastillo/solve/tridiagonal.h"
+
 /**
 # Vertical diffusion
 
@@ -28,11 +30,13 @@ $$
 s|_b = s_b + \lambda_b \partial_z s|_b
 $$ */
 
-// Inter-layer diffusive conductance between layer l - 1 and layer l.
-// Horizontal velocity u uses harmonic dynamic-viscosity weighting (continuous
-// tangential shear stress mu*du/dz); vertical velocity w uses kinematic
-// viscosity nu_at (continuous dw/dz = -div u_h; normal stress jump is in
-// viscous_interface.h).
+/**
+Inter-layer diffusive conductance between layer `l - 1` and layer `l`.
+Horizontal velocity `u` uses harmonic dynamic-viscosity weighting
+(continuous tangential shear stress $\mu\partial_z u$); vertical velocity `w`
+uses kinematic viscosity `nu_at()` (continuous $\partial_z w = -\nabla_h\cdot\mathbf{u}_h$,
+with the normal-stress jump handled in [`viscous_interface.h`](viscous_interface.h)). */
+
 static inline double _vdiff_coeff (Point point, scalar h, int l, int side,
 				   double dt, double D, bool is_momentum,
 				   bool harmonic)
@@ -40,8 +44,7 @@ static inline double _vdiff_coeff (Point point, scalar h, int l, int side,
   if (l <= 0 || l >= nl)
     return 0.;
   int dlm = l - 1 - point.l, dlp = l - point.l;
-  if (is_momentum && harmonic &&
-      (mu.i >= 0 || rho.i >= 0 || mul != NULL || rhol != NULL)) {
+  if (is_momentum && harmonic && (mu.i >= 0 || rho.i >= 0)) {
     double mum = mu_at (point, l - 1);
     double mup = mu_at (point, l);
     double rside = rho_at (point, side);
@@ -56,7 +59,8 @@ static void _vertical_diffusion (Point point, scalar h, scalar s,
 				 double dt, double D,
 				 double dst, double s_b, double lambda_b,
 				 bool is_momentum, bool harmonic,
-				 scalar dtau_c)
+				 scalar dtau_c,
+				 double s_t, double lambda_t)
 {
   double a[nl], b[nl], c[nl], rhs[nl];
 
@@ -103,10 +107,28 @@ static void _vertical_diffusion (Point point, scalar h, scalar s,
   $$
   */
 
-  a[nl-1] = - _vdiff_coeff (point, h, nl - 1, nl - 1, dt, D, is_momentum, harmonic);
-  b[nl-1] = h[0,0,nl-1] - a[nl-1];
   double D_top = is_momentum ? nu_at (point, nl - 1) : D;
-  rhs[nl-1] += D_top*dt*dst;
+  double gt = _vdiff_coeff (point, h, nl - 1, nl - 1, dt, D, is_momentum, harmonic);
+  if (lambda_t < HUGE && nl >= 2) {
+    double ht = h[0,0,nl-1], hm = h[0,0,nl-2];
+    double den_t = ht*sq(ht + hm)
+      + 2.*lambda_t*(3.*ht*hm + 2.*sq(ht) + sq(hm));
+    if (den_t > 0.) {
+      b[nl-1] = ht + gt +
+        2.*dt*D_top*(sq(hm) + 3.*ht*hm + 3.*sq(ht))/den_t;
+      a[nl-1] = - gt - 2.*dt*D_top*sq(ht)/den_t;
+      rhs[nl-1] += 2.*dt*D_top*s_t*(sq(hm) + 3.*ht*hm + 2.*sq(ht))/den_t;
+    }
+    else {
+      b[nl-1] = ht + gt;
+      a[nl-1] = - gt;
+    }
+  }
+  else {
+    a[nl-1] = - gt;
+    b[nl-1] = h[0,0,nl-1] - a[nl-1];
+    rhs[nl-1] += D_top*dt*dst;
+  }
 
   /**
   For the bottom layer a third-order discretisation of the Navier slip
@@ -164,34 +186,27 @@ static void _vertical_diffusion (Point point, scalar h, scalar s,
   }
     
   /**
-  We can now solve the tridiagonal system using the [Thomas
-  algorithm](https://en.wikipedia.org/wiki/Tridiagonal_matrix_algorithm). */
-  
-  for (int l = 1; l < nl; l++) {
-    if (b[l-1] > 0.) {
-      b[l] -= a[l]*c[l-1]/b[l-1];
-      rhs[l] -= a[l]*rhs[l-1]/b[l-1];
-    }
-  }
-  a[nl-1] = b[nl-1] > 0. ? rhs[nl-1]/b[nl-1] : 0.;
-  s[0,0,nl-1] = a[nl-1];
-  for (int l = nl - 2; l >= 0; l--)
-    s[0,0,l] = a[l] = b[l] > 0. ? (rhs[l] - c[l]*a[l+1])/b[l] : 0.;
+  We solve the tridiagonal system using [`solve_tridiagonal()`](../solve/tridiagonal.h). */
+
+  solve_tridiagonal (nl, a, b, c, rhs, a);
+  for (int l = 0; l < nl; l++)
+    s[0,0,l] = a[l];
 }
 
 void vertical_diffusion (Point point, scalar h, scalar s, double dt, double D,
 			 double dst, double s_b, double lambda_b)
 {
   _vertical_diffusion (point, h, s, dt, D, dst, s_b, lambda_b,
-		       false, false, (scalar){-1});
+		       false, false, (scalar){-1}, 0., HUGE);
 }
 
 void vertical_diffusion_momentum (Point point, scalar h, scalar s, double dt,
 				  double dst, double s_b, double lambda_b,
-				  bool harmonic, scalar dtau_c)
+				  bool harmonic, scalar dtau_c,
+				  double s_t = 0., double lambda_t = HUGE)
 {
   _vertical_diffusion (point, h, s, dt, nu, dst, s_b, lambda_b,
-		       true, harmonic, dtau_c);
+		       true, harmonic, dtau_c, s_t, lambda_t);
 }
 
 /**
@@ -200,9 +215,11 @@ void vertical_diffusion_momentum (Point point, scalar h, scalar s, double dt,
 By default the viscosity is zero and we impose free-slip on the
 free-surface and no-slip on the bottom boundary
 i.e. $\dot{\mathbf{u}}_t = 0$, $\mathbf{\lambda}_b = 0$, $\mathbf{u}_b
-= 0$. */
+= 0$, $\mathbf{\lambda}_t = \infty$, $\mathbf{u}_t = 0$. Setting
+$\mathbf{\lambda}_t = 0$ enforces a no-slip top boundary (e.g. a rigid lid). */
 
 (const) vector lambda_b[] = {0,0,0}, dut[] = {0,0,0}, u_b[] = {0,0,0};
+(const) vector lambda_t[] = {HUGE,HUGE,HUGE}, u_t[] = {0,0,0};
 
 /**
 In the [layered solver](hydro.h), vertical viscosity is applied to the
@@ -212,9 +229,17 @@ into account, we first apply the acceleration of the previous
 timestep, apply vertical viscosity and then substract the previous
 acceleration. */
 
+#define HAVE_UNSPLIT_DIFFUSION 1
+bool unsplit_diffusion = false;
+void (* unsplit_viscous_hook) (void) = NULL;
+
 event viscous_term (i++,last)
 {
-  if (has_viscosity()) {
+  if (unsplit_diffusion) {
+    if (unsplit_viscous_hook)
+      unsplit_viscous_hook();
+  }
+  else if (has_viscosity()) {
     bool has_dtau = (dtau.x.i >= 0);
     foreach() {
       foreach_layer()
@@ -223,7 +248,8 @@ event viscous_term (i++,last)
       foreach_dimension()
 	vertical_diffusion_momentum (point, h, u.x, dt,
 				     dut.x[], u_b.x[], lambda_b.x[],
-				     true, has_dtau ? dtau.x : (scalar){-1});
+				     true, has_dtau ? dtau.x : (scalar){-1},
+				     u_t.x[], lambda_t.x[]);
       foreach_layer()
 	foreach_dimension()
 	  u.x[] -= dt*(ha.x[] + ha.x[1])/(hf.x[] + hf.x[1] + dry);
@@ -290,34 +316,12 @@ i.e. a Poisson--Helmoltz equation of the form
 $$
 \nabla \cdot (\alpha \nabla s^{n + 1}) + \lambda s^{n + 1} = b
 $$
-which is solved using the [multigrid Poisson--Helmholz solver](/src/poisson.h#user-interface).
+which is solved across all $N_l$ layers simultaneously by
+[`horizontal_diffusion.h`](horizontal_diffusion.h) using [`solve()`](../solve/solve.h).
 
 The function returns convergence statistics for the multigrid solver. */
 
-#include "poisson.h"
-
-trace
-mgstats implicit_horizontal_diffusion (scalar * list, double D, double dt,
-				       double * Dl = NULL)
-{
-  mgstats mg = {0};
-  if (Dl || D > 0.) {
-    scalar b[], lambda[];
-    face vector alpha[];
-    foreach_layer() {
-      foreach_face()
-	alpha.x[] = 2.*dt*D_l(D, Dl, _layer)*hf.x[]*fm.x[]/(cm[-1] + cm[]);
-      foreach()
-	lambda[] = - cm[]*h[];
-      for (scalar s in list) {
-	foreach()
-	  b[] = lambda[]*s[];
-	mg = poisson (s, b, alpha, lambda);
-      }
-    }
-  }
-  return mg;
-}
+#include "acastillo/layered/horizontal_diffusion.h"
 
 /**
 ## References

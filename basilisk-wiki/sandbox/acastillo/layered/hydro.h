@@ -56,7 +56,7 @@ double dry = 1e-12;
 double (* gradient) (double, double, double) = minmod2;
 
 scalar * tracers = NULL, eta_r;
-bool linearised = false;
+bool linearised = false, rigid = false;
 
 #include "properties.h"
 
@@ -192,8 +192,15 @@ acceleration. By default it is just the slope of the free-surface
 times gravity. */
 
 #define gmetric(i) (2.*fm.x[i]/(cm[i] + cm[i-1]))
+#define _G_baro (rigid && G == 0. ? 1. [1,-2] : G)
 #ifndef a_baro
-# define a_baro(eta, i) (G*gmetric(i)*(eta[i-1] - eta[i])/Delta)
+# define a_baro(eta, i) (_G_baro*gmetric(i)*(eta[(i) - 1] - eta[i])/Delta)
+#endif
+#ifndef a_baro_p
+# define update_p_baro(eta) ((void) 0)
+# define update_p_baro_level(eta, lev) ((void) 0)
+# define a_baro_p(eta, i) a_baro (eta, i)
+# define s_baro(i) (_G_baro*gmetric(i)/Delta)
 #endif
 
 /**
@@ -220,8 +227,10 @@ event face_fields (i++, last)
   previous iteration is used as estimate. */
 
   static double pdt = 0.;
+  if (!rigid)
+    update_p_baro (eta_r);
   foreach_face (reduction (min:dtmax)) {
-    double ax = a_baro (eta_r, 0);
+    double ax = rigid ? 0. [1,-2] : a_baro_p (eta_r, 0);
     double H = 0., um = 0.;
     double Hr = 0., Hl = 0.;
     foreach_layer() {
@@ -297,16 +306,27 @@ event face_fields (i++, last)
 /**
 ## Advection and diffusion
 
-The function below approximates the advection terms using estimates of
-the face fluxes $h\mathbf{u}$ and face heights $h_f$. */
+The functions below approximate the advection terms using estimates of
+the face fluxes $h\mathbf{u}$ and face heights $h_f$. Precomputing the
+cell-centered slopes `gs` via `_bcg_grad()` keeps `_bcg_face()` strictly
+distance-1 ($[-1, +1]$), avoiding unpopulated distance-2 ghost-ring reads
+(`s[-2]`) on GPU boundaries. */
 
-macro double _bcg_face (scalar s, face vector hu, face vector hf, double dt, Point point = point)
+macro _bcg_grad (scalar s, vector gs)
+{
+  foreach()
+    foreach_dimension()
+      gs.x[] = s.gradient ?
+	s.gradient (s[-1], s[0], s[1])/Delta :
+	(s[1] - s[-1])/(2.*Delta);
+}
+
+macro double _bcg_face (scalar s, vector gs, face vector hu, face vector hf,
+			double dt, Point point = point)
 {
   double un = dt*hu.x[]/((hf.x[] + dry)*Delta), a = sign(un);
   int i = -(a + 1.)/2.;
-  double g = s.gradient ?
-    s.gradient (s[i-1], s[i], s[i+1])/Delta :
-    (s[i+1] - s[i-1])/(2.*Delta);
+  double g = gs.x[i];
   double s2 = s[i] + a*(1. - a*un)*g*Delta/2.;
 #if dimension > 1
   if (hf.y[i] + hf.y[i,1] > dry) {
@@ -345,7 +365,7 @@ void advect (scalar * tracers, face vector hu, face vector hf, double dt)
       height $\eta$. */
       
       if (hul != hu.x[]) {
-	if (point.l < nl - 1 && same_phase(point.l, point.l + 1))
+	if (point.l < nl - 1 && same_phase_above())
 	  hu.x[0,0,1] += hu.x[] - hul;
 #if !_GPU
 	else if (nl > 1)
@@ -373,8 +393,10 @@ void advect (scalar * tracers, face vector hu, face vector hf, double dt)
     $(h\rho)^{n+1}$. */
 
     if (do_conserving) {
+      vector grho[];
+      _bcg_grad (rho, grho);
       foreach_face()
-	Mdot.x[] = _bcg_face (rho, hu, hf, dt)*hu.x[];
+	Mdot.x[] = _bcg_face (rho, grho, hu, hf, dt)*hu.x[];
       foreach() {
 	hrho[] = h[]*rho[];
 	foreach_dimension()
@@ -390,8 +412,10 @@ void advect (scalar * tracers, face vector hu, face vector hf, double dt)
     for (scalar s in tracers)
       if (!do_conserving || s.i != rho.i) {
 	bool cons = (do_conserving && s.is_momentum);
+	vector gs[];
+	_bcg_grad (s, gs);
 	foreach_face() {
-	  double s2 = _bcg_face (s, hu, hf, dt);
+	  double s2 = _bcg_face (s, gs, hu, hf, dt);
 	  flux.x[] = cons ? s2*Mdot.x[] : s2*hu.x[];
 	}
 
@@ -434,10 +458,10 @@ void advect (scalar * tracers, face vector hu, face vector hf, double dt)
       }
       else if (do_conserving) {
 	double hr = hrho[];
-	rho[] = hr > 0. [1] ? hr/h1 : rho0;
+	rho[] = hr > 0. ? hr/h1 : rho0;
 	for (scalar f in tracers)
 	  if (f.i != rho.i)
-	    f[] = hr <= 0. [1] ? 0. : (f.is_momentum ? f[]/hr : f[]/h1);
+	    f[] = hr <= 0. ? 0. : (f.is_momentum ? f[]/hr : f[]/h1);
       }
       else {
 	for (scalar f in tracers)

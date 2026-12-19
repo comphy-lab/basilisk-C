@@ -127,7 +127,7 @@ in-phase cosine perturbation at rest across two wavelengths. */
 
 event init (i = 0)
 {
-  geometric_beta_interface (0.2, 0.2);
+  geometric_beta_interface (0.5, 0.5);
 
   double k = 4.*pi/L0;
   foreach() {
@@ -163,7 +163,7 @@ event acceleration (i++)
     double ax_int =
       a_par*(rho1 - rho2)/rho1*gmetric(0)*(zint[] - zint[-1])/Delta;
     foreach_layer() {
-      ha.x[] += hf.x[]*ax_top/rho_l (point.l);
+      ha.x[] += hf.x[]*ax_top/face_rho (h, rho, 0);
       if (point.l < nl1)
         ha.x[] += hf.x[]*ax_int;
     }

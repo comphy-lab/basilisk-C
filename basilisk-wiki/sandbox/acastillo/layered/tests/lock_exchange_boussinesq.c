@@ -71,6 +71,7 @@ plt.savefig('kh_boussinesq_rho.svg', dpi=150)
 #include "acastillo/layered/nh.h"
 #include "acastillo/layered/remap.h"
 #include "acastillo/layered/baroclinic.h"
+#include "acastillo/layered/implicit_diffusion.h"
 
 int max_mgp_i = 0;
 
@@ -110,10 +111,8 @@ event init (i = 0)
 
 event viscous_term (i++)
 {
-  horizontal_diffusion ({u, w}, nu, dt);
-  horizontal_diffusion ({rho}, nu, dt);
-  foreach()
-    vertical_diffusion (point, h, rho, dt, nu, 0, 0, HUGE);
+  implicit_diffusion ({rho}, nu, nu, dt, NULL, NULL, false, false,
+                      (scalar){-1}, (scalar){-1}, 0., HUGE, 0., HUGE);
 }
 
 event logfile (t += 1. [0,1]; t <= 21. [0,1] + 1e-9)

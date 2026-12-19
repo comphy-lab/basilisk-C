@@ -54,6 +54,7 @@ plot 'log' u ($1/T0):5 w l t 'Numerical', \
 #include "acastillo/layered/remap.h"
 #include "acastillo/layered/two-phase.h"
 #include "acastillo/layered/viscous_surface.h"
+#include "acastillo/layered/implicit_diffusion.h"
 
 /**
 The wavenumber is $k = 2\pi$, the amplitude $a$ is small enough to
@@ -174,7 +175,7 @@ event logfile (i++; t <= 5.*T0)
   foreach (reduction(+:ke) reduction(+:gpe) reduction(+:z1_cos)) {
     double zc = zb[], z1 = zb[];
     foreach_layer() {
-      double r = rho_l (point.l);
+      double r = cell_rho (rho);
       double norm2 = sq(w[]);
       foreach_dimension()
         norm2 += sq(u.x[]);

@@ -2,7 +2,8 @@
 # Two-fluid Faraday instability: Kumar & Tuckerman (1994, Fig. 1b)
 
 Using the two-fluid multilayer model with time-implicit internal surface
-tension (`two-phase-implicit.h`), we reproduce the viscous two-fluid
+tension (`two-phase-implicit.h`) and a no-slip rigid upper lid
+(`rigid = true`, `lambda_t = 0`), we reproduce the viscous two-fluid
 Faraday instability benchmark of Kumar & Tuckerman (1994, Fig. 1b): a
 deep interface between liquid and vapor CO$_2$ near its critical point
 ($\rho_1 = 519.933~\text{kg/m}^3$, $\rho_2 = 415.667~\text{kg/m}^3$,
@@ -73,7 +74,7 @@ plt.savefig('kt94_faraday_profile.svg')
 */
 
 #include "grid/multigrid1D.h"
-#include "acastillo/layered/hydro-tension.h"
+#include "acastillo/layered/hydro.h"
 #include "acastillo/layered/nh.h"
 #include "acastillo/layered/remap.h"
 #include "acastillo/layered/two-phase-implicit.h"
@@ -101,7 +102,7 @@ int main()
   N = 64;
   nl = 32;
   nl1 = 16;
-  TOLERANCE = 1e-7 [*];
+  TOLERANCE = 1e-10 [*];
   DT = 1. [0,1]/128.;
 
   g0      = 9.81 [1,-2]/(lam*sq(freq_hz));
@@ -111,9 +112,10 @@ int main()
   mu1     = 3.908e-5 [2,-1]/(r_ref*sq(lam)*freq_hz);
   mu2     = 3.124e-5 [2,-1]/(r_ref*sq(lam)*freq_hz);
   sigma12 = 2.181e-3 [3,-2]/(r_ref*cube(lam)*sq(freq_hz));
-  double s_top = 5.*sigma12;
-  const scalar sig_field[] = s_top;
-  sigma = sig_field;
+
+  rigid = true;
+  theta_H = 0.5;
+  lambda_t[] = {0.};
 
   run();
 }
@@ -144,7 +146,8 @@ event init (i = 0)
 
 /**
 The harmonic parametric forcing $-G \Gamma \cos(\Omega t)$ is applied
-at the midpoint of each timestep to both interface pressure gradients. */
+at the midpoint of each timestep to the internal interface pressure
+gradient (the upper boundary is a flat rigid lid). */
 
 event acceleration (i++)
 {
@@ -157,14 +160,10 @@ event acceleration (i++)
     zint[] = zb[] + H1;
   }
   foreach_face() {
-    double ax_top = a_par*rho2*gmetric(0)*(eta[] - eta[-1])/Delta;
     double ax_int =
       a_par*(rho1 - rho2)/rho1*gmetric(0)*(zint[] - zint[-1])/Delta;
-    foreach_layer() {
-      ha.x[] += hf.x[]*ax_top/rho_l (point.l);
-      if (point.l < nl1)
-        ha.x[] += hf.x[]*ax_int;
-    }
+    foreach_layer_range (0, nl1)
+      ha.x[] += hf.x[]*ax_int;
   }
 }
 
@@ -207,7 +206,11 @@ event profiles (t = end)
     double zint = zb[];
     foreach_layer_range (0, nl1)
       zint += h[];
-    printf ("%g %g %g\n", x, zint*lam_mm, eta[]*lam_mm);
+    double Htot = 0.;
+    foreach_layer()
+      Htot += h[];
+    assert (fabs (zb[] + Htot - (H1_0 + H2_0)) < 1e-10);
+    printf ("%g %g %g\n", x, zint*lam_mm, (zb[] + Htot)*lam_mm);
   }
 }
 

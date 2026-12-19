@@ -7,7 +7,7 @@ time-implicit internal surface tension and viscous stress conditions.
 */
 
 #include "grid/multigrid1D.h"
-#include "acastillo/layered/hydro-tension.h"
+#include "acastillo/layered/hydro.h"
 #include "acastillo/layered/nh.h"
 #include "acastillo/layered/remap.h"
 #include "acastillo/layered/two-phase-implicit.h"
@@ -58,7 +58,7 @@ int main()
   const double nu1_dim   = 4.1e-6 [0]; // LST kinematic viscosity [m^2/s]
   const double nu2_dim   = 20.0e-6 [0];// V20 kinematic viscosity [m^2/s]
   const double sig_dim   = 0.025 [0];  // interfacial tension [N/m]
-  const double kF_dim    = cbrt ((rho1_dim + rho2_dim)*sq(omega_dim/2.)/sig_dim);
+  const double kF_dim    = pow ((rho1_dim + rho2_dim)*sq(omega_dim/2.)/sig_dim, 1./3.);
   const double L_dim     = 4.*(2.*pi/kF_dim); // 4 Faraday wavelengths (~15.0 mm)
 
   L0 = 1. [1];
@@ -83,9 +83,10 @@ int main()
   mu2     = rho2*(nu2_dim*T_dim/sq(L_dim)) * 1. [2,-1];
   sigma12 = (sig_dim*sq(T_dim)/(rho2_dim*cube(L_dim))) * 1. [3,-2];
 
-  // Unforced top surface tension keeps the top boundary flat at G = 0.
-  const scalar sig_field[] = sigma12;
-  sigma = sig_field;
+  // Enforce a no-slip rigid upper lid.
+  rigid = true;
+  theta_H = 0.5;
+  lambda_t[] = {0.};
 
   run();
 }
@@ -163,7 +164,7 @@ event logfile (t += 1. [0,1]/16.; t <= tend + 1e-9)
     foreach_layer() {
       if (point.l < nl1)
         H1 += h[];
-      ke += 0.5*rho_l (point.l)*h[]*(sq(u.x[]) + sq(w[]))*dv();
+      ke += 0.5*rho[]*h[]*(sq(u.x[]) + sq(w[]))*dv();
     }
     zint[] = zb[] + H1;
   }

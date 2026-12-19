@@ -3,9 +3,8 @@
 
 Completes the linearized viscous tangential and normal stress continuity
 conditions at every internal material interface (`!same_phase(l, l + 1)`) for
-the non-hydrostatic multi-fluid multilayer solver, supporting both constant
-per-layer (`rhol`, `mul`) and spatially varying (`scalar rho`, `scalar mu`)
-properties.
+the non-hydrostatic multi-fluid multilayer solver, using `nl`-layer
+`scalar rho` and `scalar mu` fields.
 
 At a flat, slightly perturbed interface $z = z_I$ separating a lower fluid
 ($-$) of viscosity $\mu_-$ from an upper fluid ($+$) of viscosity $\mu_+$,
@@ -30,18 +29,10 @@ static bool _own_dtau = false;
 
 static inline bool _has_viscous_interface (void)
 {
-  if (!viscous_interface_jumps || !phase)
-    return false;
-  if (mu.i >= 0) {
-    for (int l = 0; l < nl - 1; l++)
-      if (!same_phase(l, l + 1))
-        return true;
-    return false;
-  }
-  if (!mul)
+  if (!viscous_interface_jumps || !phase || mu.i < 0)
     return false;
   for (int l = 0; l < nl - 1; l++)
-    if (!same_phase(l, l + 1) && mu_l(l) != mu_l(l + 1))
+    if (!same_phase(l, l + 1))
       return true;
   return false;
 }

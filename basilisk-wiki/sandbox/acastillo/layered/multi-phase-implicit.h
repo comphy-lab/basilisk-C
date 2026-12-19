@@ -48,7 +48,7 @@ is the cumulative column mobility from the bottom up to interface $k$. Because
 the mobility coupling $A_{mj} = A_{\min(m,j)}$ depends only on $\min(m, j)$,
 only $M$ face vectors `A_cum` need to be stored and restricted across
 multigrid levels. The coupled multigrid solver itself is implemented in
-[`coupled-helmholtz.h`](coupled-helmholtz.h). */
+[`coupled-helmholtz.h`](../solve/coupled-helmholtz.h). */
 
 #ifndef IMPLICIT_H
 # error "multi-phase-implicit.h requires implicit.h (or nh.h) first"
@@ -62,18 +62,18 @@ capillary timestep clamp $\Delta t_{\text{cap}}$; users should therefore set
 
 #define MULTI_PHASE_IMPLICIT 1
 #include "multi-phase.h"
-#include "coupled-helmholtz.h"
+#include "acastillo/solve/coupled-helmholtz.h"
 
 mgstats mg_coupled = { .nrelax = 4, .minlevel = 1 };
 int mc_nrelax = 4;
-static scalar * _mc_zn = NULL;
+static scalar _mc_zn = {-1};
 
 /**
 ## Interface snapshot at $t^n$
 
 In `event face_fields` (while layer thicknesses `h` are still at $t^n$), we
-record the elevations `_mc_zn[m]` of all $M$ interfaces, allocated once on the
-first step and freed in `event cleanup`. */
+record the elevations `_mc_zn` of all $M$ interfaces in an $M$-layer block
+scalar, allocated once on the first step and freed in `event cleanup`. */
 
 event defaults (i = 0)
 {
@@ -82,25 +82,23 @@ event defaults (i = 0)
 
 event face_fields (i++)
 {
-  if (!_mc_zn) {
-    for (int m = 0; m < n_phases; m++) {
-      scalar z = new scalar;
-      _mc_zn = list_append (_mc_zn, z);
-    }
-  }
+  if (_mc_zn.i < 0)
+    _mc_zn = new scalar[n_phases];
 
+  scalar zn = _mc_zn;
+  int M = n_phases;
   foreach() {
     double zacc = zb[];
-    for (int m = 0; m < n_phases - 1; m++) {
+    for (int m = 0; m < M - 1; m++) {
       foreach_layer_range (multi_l0[m], multi_l1[m])
         zacc += h[];
-      scalar zm = _mc_zn[m];
-      zm[] = zacc;
+      point.l = m;
+      zn[] = zacc;
     }
-    scalar ztop = _mc_zn[n_phases - 1];
-    ztop[] = eta[];
+    point.l = M - 1;
+    zn[] = eta[];
   }
-  boundary (_mc_zn);
+  boundary ({zn});
 }
 
 /**
@@ -113,60 +111,51 @@ between internal interfaces and the free surface is captured implicitly). */
 
 event acceleration (i++)
 {
-  assert (_mc_zn != NULL);
+  assert (_mc_zn.i >= 0);
   int M = n_phases;
+  bool is_rigid = rigid;
 
   /**
-  We allocate the temporary work fields for the coupled solve and seed the
-  initial guess with the $t^n$ interface elevations $z_m^{(0)} = z_m^n$. */
+  We allocate the temporary $M$-layer block work fields for the coupled solve
+  and seed the initial guess with the $t^n$ interface elevations
+  $z_m^{(0)} = z_m^n$. */
 
-  MultiCoupledData mcdata;
-  mcdata.M = M;
-  mcdata.C = sq(theta_H*dt);
-  mcdata.signl = NULL;
-
-  scalar * zl = NULL, * rhsl = NULL, * _mc_tmp = NULL;
+  scalar zm = new scalar[M], rhs = new scalar[M], sn = new scalar[M],
+    P = new scalar[M];
 #if dimension > 1
-  scalar * sigd_scalars = NULL;
+  vector sd = new vector[M];
 #endif
-  face vector su_cum[MULTI_MAX_PHASES];
+  face vector su_cum = new face vector[M], mob = new face vector[M],
+    flux = new face vector[M];
 
+  CoupledHelmholtzData mcdata;
+  mcdata.M = M;
+  mcdata.rigid = is_rigid;
+  mcdata.C = sq(theta_H*dt);
+  mcdata.beta = sn;
+#if dimension > 1
+  mcdata.beta_d = sd;
+#endif
+  mcdata.mob = mob;
+  mcdata.flux = flux;
+
+  for (int m = 0; m < COUPLED_MAX; m++)
+    mcdata.alpha[m] = 0.;
   for (int m = 0; m < M; m++) {
     double drho = (m < M - 1) ?
       (multi_rho[m] - multi_rho[m + 1]) : multi_rho[M - 1];
-    mcdata.g[m] = drho*G;
-
-    scalar z = new scalar, rhs = new scalar, sn = new scalar;
-    zl = list_append (zl, z);
-    rhsl = list_append (rhsl, rhs);
-    mcdata.signl = list_append (mcdata.signl, sn);
-    for (scalar s in (scalar *){z, rhs, sn})
-      _mc_tmp = list_append (_mc_tmp, s);
-
-#if dimension > 1
-    vector sd = new vector;
-    mcdata.sigd[m] = sd;
-    foreach_dimension() {
-      sigd_scalars = list_append (sigd_scalars, sd.x);
-      _mc_tmp = list_append (_mc_tmp, sd.x);
-    }
-#endif
-
-    face vector sm = new face vector, Am = new face vector, Fm = new face vector;
-    su_cum[m] = sm;
-    mcdata.A_cum[m] = Am;
-    mcdata.Fl[m] = Fm;
-    foreach_dimension()
-      for (scalar s in (scalar *){sm.x, Am.x, Fm.x})
-        _mc_tmp = list_append (_mc_tmp, s);
+    double g_eff = (is_rigid && m == M - 1 && G == 0.) ? 1. [1,-2] : G;
+    mcdata.alpha[m] = drho*g_eff;
   }
 
+  scalar zn = _mc_zn;
   foreach() {
-    scalar zn, z;
-    for (zn, z in _mc_zn, zl)
-      z[] = zn[];
+    for (int m = 0; m < M; m++) {
+      point.l = m;
+      zm[] = (is_rigid && m == M - 1) ? eta_r[] : zn[];
+    }
   }
-  boundary (zl);
+  boundary ({zm});
 
   /**
   Evaluating the nonlinear denominator $D = (1 + |\nabla_h z_m^n|^2)^{3/2}$ at
@@ -176,13 +165,12 @@ event acceleration (i++)
 
   foreach() {
     for (int m = 0; m < M; m++) {
-      scalar zn = _mc_zn[m];
-      scalar sn = mcdata.signl[m];
+      point.l = m;
       double sigm = 0.;
       if (m < M - 1)
         sigm = multi_sig[m];
 #ifdef sigma_kappa
-      else
+      else if (!is_rigid)
         sigm = sigma[];
 #endif
 #if dimension == 1
@@ -192,41 +180,42 @@ event acceleration (i++)
       double hx = (zn[1] - zn[-1])/(2.*Delta);
       double hy = (zn[0,1] - zn[0,-1])/(2.*Delta);
       double dn = pow (1. + sq(hx) + sq(hy), 1.5);
-      vector sd = mcdata.sigd[m];
       sd.x[] = sigm*(1. + sq(hy))/dn;
       sd.y[] = sigm*(1. + sq(hx))/dn;
       sn[] = - 2.*sigm*hx*hy/(4.*dn);
 #endif
     }
   }
-  boundary (mcdata.signl);
-#if dimension > 1
-  boundary (sigd_scalars);
+#if dimension == 1
+  boundary ({sn});
+#else
+  boundary ({sn, sd});
 #endif
 
   /**
   For each face, we accumulate the column mobilities $A_k = \sum_{l < l_1(k)}
   h_{f,l}/\rho_{f,l}$, evaluate the $t^n$ internal-interface pressure-gradient
   jumps $-\nabla_h P_j(z_j^n)$ ($j = 0, \dots, M - 2$), build the cumulative
-  explicit predictor fluxes `su_cum[k]`, and add the explicit $(1 - \theta_H)$
+  explicit predictor fluxes `su_cum`, and add the explicit $(1 - \theta_H)$
   internal-interface acceleration to `ha`. */
+
+  compute_coupled_P (P, zn, &mcdata);
 
   foreach_face() {
     double cum_mob = 0.;
     for (int k = 0; k < M; k++) {
       foreach_layer_range (multi_l0[k], multi_l1[k]) {
-        double rl = rho.i >= 0 ? face_rho (h, rho, 0) : multi_rho[k];
+        double rl = face_rho (h, rho, 0);
         cum_mob += hf.x[]/rl;
       }
-      face vector Ak = mcdata.A_cum[k];
-      Ak.x[] = cum_mob;
+      point.l = k;
+      mob.x[] = cum_mob;
     }
 
     double dp_int_n[MULTI_MAX_PHASES];
     for (int j = 0; j < M - 1; j++) {
-      scalar znj = _mc_zn[j];
-      dp_int_n[j] = gmetric(0)*(_mc_p (znj, &mcdata, j, -1) -
-                                _mc_p (znj, &mcdata, j, 0))/Delta;
+      point.l = j;
+      dp_int_n[j] = gmetric(0)*(P[-1] - P[0])/Delta;
     }
 
     double cum = 0.;
@@ -236,7 +225,7 @@ event acceleration (i++)
         dp_k += dp_int_n[j];
 
       foreach_layer_range (multi_l0[k], multi_l1[k]) {
-        double rl = rho.i >= 0 ? face_rho (h, rho, 0) : multi_rho[k];
+        double rl = face_rho (h, rho, 0);
         double a_int_l = (k < M - 1) ? dp_k/rl : 0. [1,-2];
         double hl = h[-1] > dry ? h[-1] : 0.;
         double hr = h[] > dry ? h[] : 0.;
@@ -247,30 +236,28 @@ event acceleration (i++)
         if (k < M - 1)
           ha.x[] += (1. - theta_H)*hf.x[]*a_int_l;
       }
-      face vector sk = su_cum[k];
-      sk.x[] = cum;
+      point.l = k;
+      su_cum.x[] = cum;
     }
   }
 
   foreach() {
     for (int m = 0; m < M; m++) {
-      scalar zn = _mc_zn[m];
-      scalar rhs = rhsl[m];
-      face vector sm = su_cum[m];
-      rhs[] = zn[];
+      point.l = m;
+      rhs[] = (is_rigid && m == M - 1) ? 0. [1] : zn[];
       foreach_dimension()
-        rhs[] -= dt*(sm.x[1] - sm.x[])/(Delta*cm[]);
+        rhs[] -= dt*(su_cum.x[1] - su_cum.x[])/(Delta*cm[]);
     }
   }
 
   /**
   We solve the coupled $M \times M$ Helmholtz system for all $M$ interface
   elevations simultaneously via
-  [`solve_coupled_interfaces()`](coupled-helmholtz.h#entry-point). */
+  [`solve_coupled_helmholtz()`](../solve/coupled-helmholtz.h#entry-point). */
 
-  mg_coupled = solve_coupled_interfaces (zl, rhsl, &mcdata,
-                                         mc_nrelax, mg_coupled.minlevel,
-                                         TOLERANCE);
+  mg_coupled = solve_coupled_helmholtz (zm, rhs, &mcdata,
+                                        mc_nrelax, mg_coupled.minlevel,
+                                        TOLERANCE);
 
   /**
   Using the newly solved interface elevations $z_0^{n+1}, \dots, z_{M-2}^{n+1}$,
@@ -278,28 +265,29 @@ event acceleration (i++)
   for all layers beneath each internal interface ($k < M - 1$), leaving the
   free surface ($m = M - 1$) to [`implicit.h`](implicit.h) / [`nh.h`](nh.h). */
 
+  compute_coupled_P (P, zm, &mcdata);
+
   foreach_face() {
     double dp_int_imp[MULTI_MAX_PHASES];
     for (int j = 0; j < M - 1; j++) {
-      scalar zj = zl[j];
-      dp_int_imp[j] = gmetric(0)*(_mc_p (zj, &mcdata, j, -1) -
-                                  _mc_p (zj, &mcdata, j, 0))/Delta;
+      point.l = j;
+      dp_int_imp[j] = gmetric(0)*(P[-1] - P[0])/Delta;
     }
     for (int k = 0; k < M - 1; k++) {
       double dp_k = 0.;
       for (int j = k; j < M - 1; j++)
         dp_k += dp_int_imp[j];
       foreach_layer_range (multi_l0[k], multi_l1[k]) {
-        double rl = rho.i >= 0 ? face_rho (h, rho, 0) : multi_rho[k];
+        double rl = face_rho (h, rho, 0);
         ha.x[] += theta_H*hf.x[]*dp_k/rl;
       }
     }
   }
 
-  delete (_mc_tmp), free (_mc_tmp);
-  free (zl), free (rhsl), free (mcdata.signl);
 #if dimension > 1
-  free (sigd_scalars);
+  delete ((scalar *){zm, rhs, sn, P, sd, su_cum, mob, flux});
+#else
+  delete ((scalar *){zm, rhs, sn, P, su_cum, mob, flux});
 #endif
 }
 
@@ -308,16 +296,16 @@ event acceleration (i++)
 
 event cleanup (t = end)
 {
-  if (_mc_zn) {
-    delete (_mc_zn), free (_mc_zn);
-    _mc_zn = NULL;
+  if (_mc_zn.i >= 0) {
+    delete ({_mc_zn});
+    _mc_zn.i = -1;
   }
 }
 
 /**
 ## See also
 
-* [`coupled-helmholtz.h`](coupled-helmholtz.h) — standalone coupled $M \times M$
+* [`coupled-helmholtz.h`](../solve/coupled-helmholtz.h) — standalone coupled $M \times M$
   multigrid solver kernel.
 * [`multi-phase.h`](multi-phase.h) — explicit multi-phase counterpart.
 * [`two-phase-implicit.h`](two-phase-implicit.h) — backward-compatible

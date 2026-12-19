@@ -18,15 +18,17 @@ static scalar _dwt_const = {-1};
 
 event init (i = 0)
 {
-  if (viscous_surface_bc) {
+  if (viscous_surface_bc && !rigid) {
     if (is_constant (dut.x)) {
       _dut_const = dut;
       dut = new vector;
+      reset ((scalar *){dut}, 0.);
       _own_dut = true;
     }
     if (is_constant (dwt)) {
       _dwt_const = dwt;
       dwt = new scalar;
+      reset ({dwt}, 0.);
       _own_dwt = true;
     }
   }
@@ -42,20 +44,19 @@ $\{\mathbf{u}_h, w\}$ across all $N_l$ layers using
 
 #include "horizontal_diffusion.h"
 
-#ifndef rho_l
-# define rho_l(l) (1. [0])
-# define mu_l(l) (nu)
+#ifndef LAYERED_PROPERTIES_H
 # define mu_at(pt, l) (nu)
 # define face_rho(hh, rr, ii) (1. [0])
 # define has_viscosity() (nu > 0.)
-# define kinematic_viscosity(buf) ((void)(buf), (double *)NULL)
 #endif
 
 event viscous_term (i++)
 {
   if (viscous_surface_bc && has_viscosity()) {
-    double _nul[nl], * nul = kinematic_viscosity (_nul);
-    implicit_horizontal_diffusion ((scalar *){u, w}, nu, dt, nul);
+#ifdef HAVE_UNSPLIT_DIFFUSION
+    if (!unsplit_diffusion)
+#endif
+      implicit_horizontal_diffusion ((scalar *){u, w}, nu, dt);
 
     /**
     Next, we evaluate the linearized free-surface Neumann conditions at the
@@ -80,13 +81,15 @@ event viscous_term (i++)
     = -\nabla_h\!\cdot\!\mathbf{u}_h|_{z=\eta}
     \approx -\nabla_h\!\cdot\!\mathbf{u}_{h,N_l-1}.
     $$ */
-    foreach() {
-      double div = 0.;
-      foreach_dimension() {
-        dut.x[] = -(w[1,0,nl-1] - w[-1,0,nl-1])/(2.*Delta);
-        div += (u.x[1,0,nl-1] - u.x[-1,0,nl-1])/(2.*Delta);
+    if (!rigid) {
+      foreach() {
+        double div = 0.;
+        foreach_dimension() {
+          dut.x[] = -(w[1,0,nl-1] - w[-1,0,nl-1])/(2.*Delta);
+          div += (u.x[1,0,nl-1] - u.x[-1,0,nl-1])/(2.*Delta);
+        }
+        dwt[] = -div;
       }
-      dwt[] = -div;
     }
   }
 }
@@ -107,12 +110,7 @@ layer acceleration `ha`. */
 
 event acceleration (i++)
 {
-  bool has_top_mu = (mu_l(nl - 1) > 0.);
-#ifdef cell_rho
-  if (mu.i >= 0)
-    has_top_mu = true;
-#endif
-  if (viscous_surface_bc && has_viscosity() && has_top_mu) {
+  if (!rigid && viscous_surface_bc && has_viscosity()) {
     scalar pv[];
     foreach() {
       double mut = mu_at (point, nl - 1);
@@ -123,7 +121,7 @@ event acceleration (i++)
     }
     foreach_face() {
       double ax = gmetric(0)*(pv[-1] - pv[])/Delta;
-      foreach_block_inner()
+      foreach_layer()
         ha.x[] += hf.x[]*ax/face_rho (h, rho, 0);
     }
   }

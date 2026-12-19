@@ -57,6 +57,7 @@ event defaults (i = 0)
 {
   hydrostatic = false;
   mgp.nrelax = 4;
+  mgp.minlevel = 1;
   
   assert (nl > 0);
   w = new scalar[nl];
@@ -80,10 +81,11 @@ $w$. By default the free-surface condition is $dwt = \partial_z w =
 
 event viscous_term (i++)
 {
-  if (has_viscosity())
+  if (!unsplit_diffusion && has_viscosity())
     foreach()
       vertical_diffusion_momentum (point, h, w, dt, dwt[], 0., 0.,
-				   false, (scalar){-1});
+				   false, (scalar){-1},
+				   0., rigid ? 0. [1] : HUGE);
 }
 
 /**
@@ -116,8 +118,9 @@ neighboring columns. Note that in contrast with [Popinet,
 retained. */
 
 static void box_matrix (Point point, scalar phi, scalar rhs,
-			face vector hf, scalar eta,
-			double H[nl*nl], double d[nl])
+			face vector hf,
+			coord ab0, coord ab1, coord sb0, coord sb1,
+			double H[nl*nl], double d[nl], double c[nl])
 {
   coord dz, dzp;
   foreach_dimension()
@@ -125,10 +128,11 @@ static void box_matrix (Point point, scalar phi, scalar rhs,
   foreach_layer()
     foreach_dimension()
       dz.x += h[] - h[-1], dzp.x += h[1] - h[];
-  double r_ref = (rho.i >= 0 ? rho0 : rho_l(nl - 1));
+  double r_ref = rho0;
   for (int l = 0, m = nl - 1; l < nl; l++, m--) {
     double rm = cell_rho_m(rho, m);
     d[l] = rhs[0,0,m];
+    c[l] = 0.;
     for (int k = 0; k < nl; k++)
       H[l*nl + k] = 0.;
     H[l*nl + l] = -4./rm;
@@ -142,9 +146,11 @@ static void box_matrix (Point point, scalar phi, scalar rhs,
       double s = Delta*slope_limited((dz.x - h[0,0,m] + h[-1,0,m])/Delta);
       double sp = Delta*slope_limited((dzp.x - h[1,0,m] + h[0,0,m])/Delta);
       d[l] -= a0*(gmetric(0)*(h[-1,0,m] - s)*phi[-1,0,m] +
-		  2.*theta_H*Delta*r_ref*hf.x[0,0,m]*a_baro (eta, 0)) +
+		  2.*theta_H*Delta*r_ref*hf.x[0,0,m]*ab0.x) +
 	      a1*(gmetric(1)*(h[1,0,m] + sp)*phi[1,0,m] -
-		  2.*theta_H*Delta*r_ref*hf.x[1,0,m]*a_baro (eta, 1));
+		  2.*theta_H*Delta*r_ref*hf.x[1,0,m]*ab1.x);
+      c[l] -= a0*(2.*theta_H*Delta*r_ref*hf.x[0,0,m]*sb0.x) -
+	      a1*(2.*theta_H*Delta*r_ref*hf.x[1,0,m]*sb1.x);
       H[l*nl + l] -= a0*gmetric(0)*(h[0,0,m] + s) +
 		     a1*gmetric(1)*(h[0,0,m] - sp);
       if (l > 0) {
@@ -173,7 +179,7 @@ static void box_matrix (Point point, scalar phi, scalar rhs,
 /**
 ## Relaxation operator */
 
-#include "hessenberg.h"
+#include "acastillo/solve/hessenberg.h"
 
 face vector hf;
 
@@ -183,65 +189,94 @@ static void relax_nh (scalar * phil, scalar * rhsl, int lev, void * data)
   scalar phi = phil[0], rhs = rhsl[0];
   scalar eta = phil[1], rhs_eta = rhsl[1];
   face vector alpha = *((vector *)data);
-  
-#if GAUSS_SEIDEL || _GPU
-  for (int parity = 0; parity < 2; parity++)
-    foreach_level_or_leaf (lev)
-      if (level == 0 || ((point.i + parity) % 2) != (point.j % 2))
+
+#if GAUSS_SEIDEL || _GPU || defined(HYDRO_TENSION_H)
+  for (int _parity = 0; _parity < 2; _parity++) {
+    if (_parity == 1)
+      boundary_level ({phi, eta}, lev);
+    update_p_baro_level (eta, lev);
+    foreach_level_or_leaf (lev, nowarning)
+# if dimension == 1
+      if (point.i == 0 || ((point.i + _parity) % 2))
+# elif dimension == 2
+      if (point.i == 0 || ((point.i + _parity) % 2) != (point.j % 2))
+# elif dimension == 3
+      if (point.i == 0 || ((point.i + point.j + point.k + _parity) % 2))
+# endif
 #else
-  foreach_level_or_leaf (lev)
-#endif
   {
+    update_p_baro_level (eta, lev);
+    foreach_level_or_leaf (lev, nowarning)
+#endif
+      {
+	/**
+	We solve the coupled $(N_l + 1) \times (N_l + 1)$ cell-diagonal system
+	for $(\boldsymbol{\phi}, \eta)$ via a 1-variable Schur complement:
+	$\mathbf{H}\boldsymbol{\phi}_0 = \mathbf{b}_0$,
+	$\mathbf{H}\boldsymbol{\phi}_1 = \mathbf{c}$, then
+	$\boldsymbol{\phi}(\eta) = \boldsymbol{\phi}_0 + \eta\,\boldsymbol{\phi}_1$. */
 
-    /**
-    The updated values of $\phi$ in a column are obtained as
-    $$
-    \mathbf{\phi} = \mathbf{H}^{-1}\mathbf{b}
-    $$
-    were $\mathbf{H}$ and $\mathbf{b}$ are the Hessenberg matrix and
-    vector constructed by the function above. */
-
-    double H[nl*nl], b[nl];
-    box_matrix (point, phi, rhs, hf, eta, H, b);
-    solve_hessenberg (H, b);
-    int l = nl - 1;
-    foreach_layer()
-      phi[] = b[l--];
-
-
-    /**
-    The value of $\eta$ also needs to be updated since it is solved
-    implicitly and depends on $\phi$. */
-    
-    double n = 0.;
-    foreach_dimension() {
-      hpg (pg, phi, 0,
-	   n -= pg);
-      hpg (pg, phi, 1,
-	   n += pg);
-    }
-    n *= theta_H*sq(dt);
-
-    double d = rigid ? 0. : - cm[]*Delta;
-    n -= cm[]*Delta*rhs_eta[];
-    eta[] = 0.;
-    foreach_dimension() {
-      double ax0 = alpha.x[0], ax1 = alpha.x[1];
-      if (rho.i >= 0) {
-	// Recompute from coarse (hf, rho) to match residual_nh() on all MG levels.
-	double C = - sq(theta_H*dt);
-	ax0 = 0., ax1 = 0.;
-	foreach_layer() {
-	  ax0 += hf.x[0]*baro_ratio_f(h, rho, 0);
-	  ax1 += hf.x[1]*baro_ratio_f(h, rho, 1);
+	double eta0 = eta[];
+	coord ab0, ab1, sb0, sb1;
+	foreach_dimension() {
+	  double s0 = s_baro (0), s1 = s_baro (1);
+	  ab0.x = a_baro_p (eta, 0) + s0*eta0;
+	  ab1.x = a_baro_p (eta, 1) - s1*eta0;
+	  sb0.x = - s0;
+	  sb1.x =   s1;
 	}
-	ax0 *= C, ax1 *= C;
+	double H[nl*nl], b[nl], c[nl];
+	box_matrix (point, phi, rhs, hf, ab0, ab1, sb0, sb1, H, b, c);
+	solve_hessenberg2 (nl, H, b, c);
+
+	int l = nl - 1;
+	foreach_layer()
+	  phi[] = b[l--];
+	double n0 = 0.;
+	foreach_dimension() {
+	  hpg (pg, phi, 0, n0 -= pg);
+	  hpg (pg, phi, 1, n0 += pg);
+	}
+
+	double s_eta = Delta;
+	l = nl - 1;
+	foreach_layer() {
+	  phi[] = b[l] + s_eta*c[l];
+	  l--;
+	}
+	double n1 = 0.;
+	foreach_dimension() {
+	  hpg (pg, phi, 0, n1 -= pg);
+	  hpg (pg, phi, 1, n1 += pg);
+	}
+	double dn = theta_H*sq(dt)*(n1 - n0)/s_eta;
+	double n = theta_H*sq(dt)*n0 - cm[]*Delta*rhs_eta[];
+
+	double d = rigid ? 0. : - cm[]*Delta;
+	foreach_dimension() {
+	  double ax0 = alpha.x[0], ax1 = alpha.x[1];
+	  if (rho.i >= 0) {
+	    // Recompute from coarse (hf, rho) to match residual_nh() on all MG levels.
+	    double C = - sq(theta_H*dt);
+	    ax0 = 0., ax1 = 0.;
+	    foreach_layer() {
+	      ax0 += hf.x[0]*baro_ratio_f(h, rho, 0);
+	      ax1 += hf.x[1]*baro_ratio_f(h, rho, 1);
+	    }
+	    ax0 *= C, ax1 *= C;
+	  }
+	  n += ax0*ab0.x - ax1*ab1.x;
+	  d += ax1*sb1.x - ax0*sb0.x;
+	}
+	double denom = d - dn;
+	eta[] = denom != 0. ? n/denom : 0.;
+
+	l = nl - 1;
+	foreach_layer() {
+	  phi[] = b[l] + eta[]*c[l];
+	  l--;
+	}
       }
-      n += ax0*a_baro (eta, 0) - ax1*a_baro (eta, 1);
-      diagonalize (eta)
-	d -= ax0*a_baro (eta, 0) - ax1*a_baro (eta, 1);
-    }
-    eta[] = n/d;
   }
 }
 
@@ -256,9 +291,10 @@ static double residual_nh (scalar * phil, scalar * rhsl,
   scalar eta = phil[1], rhs_eta = rhsl[1], res_eta = resl[1];
   double maxres = 0.;
 
+  update_p_baro (eta);
   face vector g = new face vector[nl];
   foreach_face() {
-    double pgh = theta_H*a_baro (eta, 0);
+    double pgh = theta_H*a_baro_p (eta, 0);
     hpg (pg, phi, 0,
 	 g.x[] = - 2.*(pg + hf.x[]*pgh*baro_ratio_f(h, rho, 0)));
   }
@@ -332,7 +368,7 @@ the multigrid solver. */
 event pressure (i++)
 {
   if (hydrostatic)
-    mgp = (mgstats){0};
+    mgp.i = 0, mgp.resb = mgp.resa = 0.;
   else {
 
   /**
@@ -422,7 +458,7 @@ event pressure (i++)
     res = new scalar[nl];
   mgp = mg_solve ({phi,eta_r}, {rhs,rhs_eta}, residual_nh, relax_nh, &alpha_eta,
 		  res = res_eta.i >= 0 ? (scalar *){res,res_eta} : NULL,
-		  nrelax = 4, minlevel = 1,
+		  nrelax = mgp.nrelax, minlevel = mgp.minlevel,
 		  tolerance = TOLERANCE*sq(h1/(dt*v1)));
   delete ({rhs});
   if (res_eta.i >= 0)

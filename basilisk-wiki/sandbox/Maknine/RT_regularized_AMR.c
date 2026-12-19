@@ -24,7 +24,7 @@ face vector av[];
 double h = 0.01;
 double tend = 5;
 int MAXLEVEL=9;
-int MINLEVEL=6;
+int MINLEVEL=4;
 
 
  /**  Initialisation of the data  */   
@@ -82,12 +82,13 @@ event init (t = 0) {
 
     CFL=0.1;
 
-    //we need to initialize the distance function (an approximation is sufficient)
+    /**we need to initialize the distance function (an approximation is sufficient) */
     foreach () {
       d[] = y; 
     }
 
-
+/** But the VoF fraction needs to capture the "exact" interface (including the small perturbation*/
+  
     fraction( f, y - mymodes(x) );
 
 }
@@ -106,7 +107,11 @@ event acceleration (i++) {
 /** Adaptation event */
 
 event adapt (i++) {
-   adapt_wavelet ({sf,u}, (double[]){1e-2,1e-2,1e-2,1e-2}, maxlevel=MAXLEVEL,minlevel=MINLEVEL);
+  
+  scalar fadapt[];
+  foreach ()
+    fadapt[] = exp(-sq(sf[] - 0.5)/sq(0.2));
+   adapt_wavelet ({fadapt,u}, (double[]){1e-2,1e-2,1e-2}, maxlevel=MAXLEVEL,minlevel=MINLEVEL);
 
 }
 
@@ -125,7 +130,7 @@ event Ek ( i++; t <= tend) {
     printf ("%g %g \n", t, Ek );
 }
 
-/** VTK Plots */
+/** Movies */
 
 event movies (t +=0.01*tend; t <= tend){
 

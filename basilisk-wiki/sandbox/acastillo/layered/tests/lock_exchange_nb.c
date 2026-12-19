@@ -106,7 +106,7 @@ plt.savefig('lock_exchange_diagnostics.svg')
 #include "acastillo/layered/nh.h"
 #include "acastillo/layered/remap.h"
 #include "acastillo/layered/baroclinic.h"
-#include "acastillo/layered/horizontal_diffusion.h"
+#include "acastillo/layered/implicit_diffusion.h"
 
 double H0 = 1. [1], rho_L = 1. [0], rho_R = 10. [0];
 double mu_L = 1e-4 [2,-1], mu_R = 1e-2 [2,-1];
@@ -143,11 +143,6 @@ event init (i = 0)
       zc += h[]/2.;
     }
   }
-}
-
-event viscous_term (i++)
-{
-  implicit_horizontal_diffusion_ml ({u, w}, 0., dt);
 }
 
 event logfile (t += 0.1 [0,1]; t <= 3.0 [0,1] + 1e-9)

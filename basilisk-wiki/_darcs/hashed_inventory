@@ -1,4 +1,4 @@
-pristine:6d91d651c6d7df61a8adf5c8743d0944bbb2fa12070dd9810d8a60112a5aa1dd
+pristine:c5d93d12cafa256aa17f736a9ded80ac78656e3a86bbd60cc3adcf67c385965c
 Starting with inventory:
 0000813987-628d164d39a1d82699a5748e94edf693e5eb9a9f95a23cdf237f7153776390af
 [TAG release-26-11-14
@@ -973,3 +973,68 @@ dfuster <dfuster@gmail.com>**20261217164027
  Ignore-this: 45a158e4b0eaf348975684b537465a442162fad3b0157978c1ab3c2d3217a8009609ce98fc37836a
 ] 
 hash: 0000000296-d79c516e2dc53b3b1955f20db8299101353bfb25d06356ee90abe23d5976f7b2
+[new AMR criterion for regularized
+dfuster <dfuster@gmail.com>**20261218100319
+ Ignore-this: 5cac3868a71d4a7c24dda8feab022eb4588fad3fcd93cc657eef351fff3c6f06c0e7f64b72769f46
+] 
+hash: 0000001037-7f86d250d318572b40ae9112356af0dfbe939663a07569e4ca2d0879a5dff546
+[acastillo/solve: linear-algebra, column, and M-block coupled-Helmholtz solvers for CPU and GPU
+Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**20261218164514
+ Ignore-this: 6a8a6ab187e82b4454a73e15dcaa4c509c06ce77e4381ad5ff69638ebddcd09a573a212c7770dcd5
+ 
+ - Isolate header-only linear-algebra and relaxation primitives (`relax.h`,
+   `tridiagonal.h`, `hessenberg.h` with 2-RHS `solve_hessenberg2`, and
+   `dense_small.h`) as GPU-safe AST macros/inlines (`test_linear_algebra.c`).
+ - Extend `solve()` to multi-layer (`a.block == nl`) fields with standalone
+   homogenized `_da` BCs for vector components and red-black `foreach_relax()`,
+   and extend `msolve()` to arbitrary M <= DENSE_SMALL_MAX (`test_msolve_3var.c`).
+ - Add `diagonalize_at()` and vertical-column multigrid solver `solve_column()`
+   (`solve_column.h`, `test_solve_column.c`).
+ - Move `coupled-helmholtz.{h,c}` into `acastillo/solve/`, add rigid-lid support,
+   and refactor onto an M-block intermediate operator field `P` refreshed per
+   red/black parity sweep for strictly distance-1 (`[-1, +1]`) GPU stencils.
+] 
+hash: 0000066362-5be6ba0a415316fae80b9d9d4b18ec0e5f87d364d27c6710b65750bf1180ec72
+[acastillo/layered: rigid-lid, Schur nh, unsplit implicit_diffusion, and CUDA FP64 support
+Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**20261218164515
+ Ignore-this: ea20c683e7fc49404378ff27c802ef9e12d751c801a419caad4fd675182c24df85aa8a95a99bce37
+ 
+ - Unify per-layer `rho`, `mu`, and `phase_id` as `nl`-layer scalar fields in
+   `properties.h`, `multi-phase.h`, and `baroclinic.h` for CPU and CUDA FP64
+   (`-DSTRICT_GPU=1`) portability.
+ - Factorize BCG advection slopes (`_bcg_grad` in `hydro.h`) and fourth-order
+   Laplace pressure (`_pb_eta`, `a_baro_p`, and analytical diagonal derivative
+   `s_baro` in `hydro-tension.h`, `implicit.h`, `nh.h`, and
+   `multi-phase-implicit.h`) into strictly distance-1 (`[-1, +1]`) stencils.
+ - Add Schur-complement coupled `(phi, eta)` column relaxation in `nh.h` via
+   `solve_hessenberg2()`, zero-gravity (`G = 0`) rigid-lid projection
+   (`rigid = true`), exact bisection in `geometric_beta()` (`remap.h`), and
+   unsplit 3D anisotropic viscous diffusion (`implicit_diffusion.h` via
+   `solve_column()` and `unsplit_viscous_hook`).
+] 
+hash: 0000066033-6f58bdfc3969c1b78c8191e098d9e778e2854d067a32eae185963cbd6f0b80ea
+[acastillo/layered/tests: add Schur nh, unsplit diffusion, and Magnaudet et al. (2025) benchmarks
+Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**20261218164515
+ Ignore-this: 1979b07b0da036aeb19448c7b2159340e849d197bab6106512fbf1354c3d32166163c790b5ee0bd
+ 
+ - Add `nh_solver.c` (Schur-complement non-hydrostatic solver),
+   `implicit_diffusion.c` (unsplit 3D anisotropic viscous diffusion), and
+   `magnaudet_couette.c` / `magnaudet_strain_jump.c` (two-phase inclined Couette
+   and interfacial strain-rate jump validation after Magnaudet et al., Phys. Rev.
+   Fluids 10, 074001, 2025).
+ - Update `kt94_faraday.c` (rigid upper lid), `lock_exchange_boussinesq.c`,
+   `lock_exchange_nb.c`, `pb06_varicose.c`, `pb06_zigzag.c`, and
+   `viscous_two_phase.c` for unified per-layer property fields and
+   `implicit_diffusion.h`.
+] 
+hash: 0000023573-3218ccaf5ae42f0ad4ee182b3bba74610613acf1a6ff401d668c7f3c4a6eacbb
+[acastillo/faraday_waves: use rigid upper lid in zerog_2cols, zerog_4cols, and zerog_6cols
+Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**20261218164515
+ Ignore-this: 17eba02a697b31fd953a91b9313ac481384cdc58a2a0f318efdb19b2f8578b804663dc6bd5a593d8
+] 
+hash: 0000001702-005d5b850f42764ad699220b20d3b9b969e9ea185cc6190bb791250500234030
+[acastillo/faraday_waves: replace cbrt and stale rho_l in zerog_*cols
+Andres Castillo <andres.castillo_castellanos@ens-paris-saclay.fr>**20261218183720
+ Ignore-this: dba8c32557faa5eb54bbecd2cbaa87ead5e92724222f1bcc8a12e5b69c88a9b5c411de7b19d73153
+] 
+hash: 0000001835-8117fd7340af90320803206409adf2fe68f26c648b3c4a2f69034961b71dff07

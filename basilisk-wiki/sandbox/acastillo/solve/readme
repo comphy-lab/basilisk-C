@@ -1,4 +1,3 @@
-/**
 # Multigrid Linear Stencil Solver (`solve.h`) for Multi-Layer & GPU Grids
 
 Drop-in replacement for upstream [`src/solve.h`](/src/solve.h) that completes
@@ -11,20 +10,27 @@ with 1-layer (`a.block == 1`) fields.
 1. **Multi-layer (`LAYERS`) block support (`a.block == nl`)**:
    * Replaces 1-layer `scalar _res[], _da[]; scalar_clone (_da, a);` (which
      aborts on `assert (clone.block == src.block)` when `a.block > 1`) with
-     `list_clone ({a})`, and wraps both residual loops and the relaxation loop
-     in `foreach_blockf (a)` (completing the `foreach_blockf` loops already
-     present on lines 115, 119, and 148 of `src/solve.h`).
+     block-aware `_res` and `_da` allocation (`new_block_scalar`/`new_scalar`),
+     resolves each boundary direction's effective homogeneous BC onto `_da`
+     (detaching `_da.v.x.i = -1` so vector normal/tangential wall BCs are
+     homogenized and GPU shader attribute indices stay ordered), and wraps both
+     residual loops and the relaxation loop in `foreach_blockf (a)` (completing
+     the `foreach_blockf` loops already present on lines 115, 119, and 148 of
+     `src/solve.h`).
    * Solves all `nl` layers simultaneously in a single zero-copy call
      (`_layer == 0`), preserving 2D/3D vector normal/tangential wall boundary
      conditions (`u.n`, `u.t`) across every layer.
 2. **GPU & OpenMP red-black Gauss--Seidel relaxation**:
-   * Adds the `#if GAUSS_SEIDEL || _GPU` red-black parity loop with
-     `point.i == 0 ||` (entering `qcc`'s compile-time stencil pre-pass under
-     `LAYERS` while keeping real cells race-free even at `minlevel = 0` on
-     multi-root `dimensions()` GPU grids).
+   * Delegates the relaxation sweep to [`foreach_relax()`](relax.h) (red-black
+     parity in 1D/2D/3D with `point.i == 0 ||`, entering `qcc`'s compile-time
+     stencil pre-pass under `LAYERS` while keeping real cells race-free even at
+     `minlevel = 0` on multi-root `dimensions()` GPU grids).
 3. **Ghost-cell synchronization alignment**:
    * Matches `mg_cycle()`'s `boundary_level ({_da}, ...)` placement, avoiding
      one redundant boundary sync per multigrid level per V-cycle.
+4. **Arbitrary $M$-unknown `msolve()`**:
+   * Replaces upstream's $M \le 2$ assertion with partial-pivoted
+     [`solve_dense_small()`](dense_small.h) ($M \le \text{DENSE\_SMALL\_MAX}$).
 
 ## Usage
 
@@ -32,10 +38,33 @@ with 1-layer (`a.block == 1`) fields.
 #include "acastillo/solve/solve.h"
 ~~~
 
-### Verification Test
+### Verification Tests
 
 * [tests/test_solve_hdiff.c](tests/test_solve_hdiff.c): 2D multi-layer (`nl = 4`) implicit
   horizontal diffusion of a 2-component velocity vector `u = {u.x, u.y}` with
   distinct layer thicknesses $h_l$ and wavenumbers $k_l$ on both a 4-wall
   free-slip box and a doubly-periodic domain (CPU and CUDA FP64 `-DSTRICT_GPU=1`).
-*/
+* [tests/test_linear_algebra.c](tests/test_linear_algebra.c): unit test for
+  the header-only linear-algebra primitives [`tridiagonal.h`](tridiagonal.h),
+  [`hessenberg.h`](hessenberg.h), and [`dense_small.h`](dense_small.h).
+* [tests/coupled_helmholtz.c](tests/coupled_helmholtz.c): standalone $O(\Delta^2)$
+  convergence test for [`coupled-helmholtz.h`](coupled-helmholtz.h).
+* [tests/test_msolve_3var.c](tests/test_msolve_3var.c): 3-unknown coupled
+  screened-Poisson convergence and pivoting test for `msolve()`.
+* [tests/test_solve_column.c](tests/test_solve_column.c): anisotropic /
+  stretched multilayer Helmholtz benchmark comparing pointwise `solve()`
+  against vertical-line `solve_column()` (`diagonalize_at`).
+
+## Linear-Algebra, Multigrid & Relaxation Primitives
+
+* [`coupled-helmholtz.h`](coupled-helmholtz.h): standalone coupled $M \times M$
+  Helmholtz--capillary multigrid solver.
+* [`solve_column.h`](solve_column.h): arbitrary-offset `diagonalize_at()`
+  and vertical-column multigrid solver `solve_column()` (CPU + `_GPU`).
+* [`tridiagonal.h`](tridiagonal.h): $O(n)$ Thomas algorithm (`solve_tridiagonal`).
+* [`hessenberg.h`](hessenberg.h): single- and two-RHS Givens upper-Hessenberg
+  solvers (`solve_hessenberg`, `solve_hessenberg_n`, `solve_hessenberg2`).
+* [`dense_small.h`](dense_small.h): small $M \times M$ partial-pivoted Gaussian
+  elimination (`solve_dense_small`).
+* [`relax.h`](relax.h): GPU-safe red-black Gauss--Seidel traversal macro
+  (`foreach_relax`).

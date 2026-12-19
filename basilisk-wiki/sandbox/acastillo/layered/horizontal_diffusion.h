@@ -46,20 +46,21 @@ static inline double _hdiff_avg (double a, double b)
   return 0.5*(a + b);
 }
 
-static inline mgstats implicit_horizontal_diffusion_ml (scalar * list, double D,
-                                                        double dt,
-                                                        double * Dl = NULL,
-                                                        bool use_mu = true)
+trace
+mgstats implicit_horizontal_diffusion_ml (scalar * list, double D,
+					  double dt,
+					  double * Dl = NULL,
+					  bool use_mu = true)
 {
   mgstats mg = {0};
-#ifdef rho_l
-  bool active = (use_mu && (mu.i >= 0 || mul != NULL)) || Dl || D > 0.;
+#ifdef LAYERED_PROPERTIES_H
+  bool active = (use_mu && mu.i >= 0) || Dl || D > 0.;
 #else
   (void) use_mu;
   bool active = Dl || D > 0.;
 #endif
   if (active) {
-#ifdef rho_l
+#ifdef LAYERED_PROPERTIES_H
     if (use_mu && mu.i >= 0)
       boundary ({mu});
     if (use_mu && rho.i >= 0)
@@ -67,27 +68,41 @@ static inline mgstats implicit_horizontal_diffusion_ml (scalar * list, double D,
 #endif
     scalar b = new scalar[nl], lambda = new scalar[nl];
     face vector alpha = new face vector[nl];
-    foreach_face()
-      foreach_block_inner() {
-	double muf = D_l (D, Dl, point.l);
-#ifdef rho_l
-	if (use_mu) {
-	  if (mu.i >= 0)
-	    muf = _hdiff_avg (mu[-1], mu[]);
-	  else if (mul)
-	    muf = mul[point.l];
-	  else if (rho.i >= 0)
-	    muf = D*_hdiff_avg (rho[-1] > 0. ? rho[-1] : rho0,
-				rho[]   > 0. ? rho[]   : rho0);
-	  else
-	    muf = D_l (D, Dl, point.l)*rho_l (point.l);
-	}
+    if (Dl) {
+      foreach_face()
+	foreach_layer() {
+	  double muf = Dl[point.l];
+#ifdef LAYERED_PROPERTIES_H
+	  if (use_mu) {
+	    if (mu.i >= 0)
+	      muf = _hdiff_avg (mu[-1], mu[]);
+	    else if (rho.i >= 0)
+	      muf = D*_hdiff_avg (rho[-1] > 0. ? rho[-1] : rho0,
+				  rho[]   > 0. ? rho[]   : rho0);
+	  }
 #endif
-	alpha.x[] = 2.*dt*muf*hf.x[]*fm.x[]/((cm[-1] + cm[])*L0);
-      }
+	  alpha.x[] = 2.*dt*muf*hf.x[]*fm.x[]/((cm[-1] + cm[])*L0);
+	}
+    }
+    else {
+      foreach_face()
+	foreach_layer() {
+	  double muf = D;
+#ifdef LAYERED_PROPERTIES_H
+	  if (use_mu) {
+	    if (mu.i >= 0)
+	      muf = _hdiff_avg (mu[-1], mu[]);
+	    else if (rho.i >= 0)
+	      muf = D*_hdiff_avg (rho[-1] > 0. ? rho[-1] : rho0,
+				  rho[]   > 0. ? rho[]   : rho0);
+	  }
+#endif
+	  alpha.x[] = 2.*dt*muf*hf.x[]*fm.x[]/((cm[-1] + cm[])*L0);
+	}
+    }
     foreach()
-      foreach_block_inner() {
-#ifdef rho_l
+      foreach_layer() {
+#ifdef LAYERED_PROPERTIES_H
 	double rval = use_mu ? cell_rho (rho) : 1. [0];
 #else
 	double rval = 1. [0];
@@ -97,7 +112,7 @@ static inline mgstats implicit_horizontal_diffusion_ml (scalar * list, double D,
     restriction ((scalar *){alpha, lambda});
     for (scalar s in list) {
       foreach()
-        foreach_block_inner()
+        foreach_layer()
           b[] = lambda[]*s[];
       mgstats mgs = solve (s, _hdiff_op(s), b[]);
       if (mgs.i >= mg.i)

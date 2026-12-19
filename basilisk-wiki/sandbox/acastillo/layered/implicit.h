@@ -40,9 +40,7 @@ event defaults0 (i = 0)
 
 /**
 The free-surface can be replaced with a "rigid lid" by setting `rigid`
-to `true`. */
-
-bool rigid = false;
+to `true` (declared in [`hydro.h`](hydro.h)). */
 
 /**
 The rigid lid condition $\partial_t\eta = 0$ implies
@@ -81,32 +79,43 @@ $$
 \end{aligned}
 $$
 where $\beta = 1$ for a free surface and $\beta = 0$ for a rigid lid.
-When `rhol` is defined, each layer's barotropic acceleration and its
-contribution to $\alpha$ are weighted by the density ratio
-$\rho_{N_l-1}/\rho_k$ (`baro_ratio(k)`). */
+When variable density (`scalar rho`) is active, each
+layer's barotropic acceleration and its contribution to $\alpha$ are
+weighted by $\rho_0/\rho_f$ (`baro_ratio_f(h, rho, 0)`). */
 
 trace
 static void relax_hydro (scalar * ql, scalar * rhsl, int lev, void * data)
 {
   scalar eta = ql[0], rhs_eta = rhsl[0];
   face vector alpha = *((vector *)data);
-#if _GPU // Gauss-Seidel relaxation
-  for (int parity = 0; parity < 2; parity++)
-    foreach_level_or_leaf (lev)
-      if (level == 0 || ((point.i + parity) % 2) != (point.j % 2))
+#if GAUSS_SEIDEL || _GPU || defined(HYDRO_TENSION_H)
+  for (int _parity = 0; _parity < 2; _parity++) {
+    if (_parity == 1)
+      boundary_level ({eta}, lev);
+    update_p_baro_level (eta, lev);
+    foreach_level_or_leaf (lev, nowarning)
+# if dimension == 1
+      if (point.i == 0 || ((point.i + _parity) % 2))
+# elif dimension == 2
+      if (point.i == 0 || ((point.i + _parity) % 2) != (point.j % 2))
+# elif dimension == 3
+      if (point.i == 0 || ((point.i + point.j + point.k + _parity) % 2))
+# endif
 #else
-  foreach_level_or_leaf (lev)
-#endif
   {
-    double d = rigid ? 0. : - cm[]*Delta;
-    double n = - cm[]*Delta*rhs_eta[];
-    eta[] = 0.;
-    foreach_dimension() {
-      n += alpha.x[0]*a_baro (eta, 0) - alpha.x[1]*a_baro (eta, 1);
-      diagonalize (eta)
-	d -= alpha.x[0]*a_baro (eta, 0) - alpha.x[1]*a_baro (eta, 1);
-    }
-    eta[] = d ? n/d : 0;
+    update_p_baro_level (eta, lev);
+    foreach_level_or_leaf (lev, nowarning)
+#endif
+      {
+	double eta0 = eta[];
+	double d = rigid ? 0. : - cm[]*Delta;
+	double r = - cm[]*Delta*(rhs_eta[] - (rigid ? 0. : eta0));
+	foreach_dimension() {
+	  r += alpha.x[0]*a_baro_p (eta, 0) - alpha.x[1]*a_baro_p (eta, 1);
+	  d += alpha.x[0]*s_baro (0) + alpha.x[1]*s_baro (1);
+	}
+	eta[] = eta0 + (d ? r/d : 0.);
+      }
   }
 }
 
@@ -118,8 +127,9 @@ static double residual_hydro (scalar * ql, scalar * rhsl,
   face vector alpha = *((vector *)data);
   double maxres = 0.;
   face vector g[];
+  update_p_baro (eta);
   foreach_face()
-    g.x[] = alpha.x[]*a_baro (eta, 0);
+    g.x[] = alpha.x[]*a_baro_p (eta, 0);
   
   foreach (reduction(max:maxres)) {
     res_eta[] = rhs_eta[] - (rigid ? 0. : eta[]);
@@ -165,8 +175,10 @@ event acceleration (i++)
   face vector su[];
   alpha_eta = new face vector;
   double C = - sq(theta_H*dt);
+  if (!rigid)
+    update_p_baro (eta_r);
   foreach_face() {
-    double ax = theta_H*a_baro (eta_r, 0);
+    double ax = rigid ? 0. [1,-2] : theta_H*a_baro_p (eta_r, 0);
     su.x[] = 0., alpha_eta.x[] = 0.;
     foreach_layer() {
       double br = baro_ratio_f(h, rho, 0), axl = ax*br;
@@ -246,8 +258,9 @@ event pressure (i++)
   $$
   */
   
+  update_p_baro (eta_r);
   foreach_face() {
-    double ax = theta_H*a_baro (eta_r, 0);
+    double ax = theta_H*a_baro_p (eta_r, 0);
     foreach_layer() {
       ha.x[] += hf.x[]*ax*baro_ratio_f(h, rho, 0);
       double hl = h[-1] > dry ? h[-1] : 0.;

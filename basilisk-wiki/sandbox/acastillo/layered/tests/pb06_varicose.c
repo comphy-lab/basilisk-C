@@ -163,7 +163,7 @@ event acceleration (i++)
     double ax_int =
       a_par*(rho1 - rho2)/rho1*gmetric(0)*(zint[] - zint[-1])/Delta;
     foreach_layer() {
-      ha.x[] += hf.x[]*ax_top/rho_l (point.l);
+      ha.x[] += hf.x[]*ax_top/face_rho (h, rho, 0);
       if (point.l < nl1)
         ha.x[] += hf.x[]*ax_int;
     }

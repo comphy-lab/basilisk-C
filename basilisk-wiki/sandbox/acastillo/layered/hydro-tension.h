@@ -57,7 +57,9 @@ n = (1 + |\mathbf{\nabla}\eta|^2)^{3/2}
 $$
 */
 
-scalar sigma_n;
+#define HYDRO_TENSION_H 1
+
+scalar sigma_n, _pb_eta;
 #if dimension > 1
 vector sigma_d;
 #endif
@@ -99,10 +101,46 @@ decoupling. */
 		eta[i+1,-1] - eta[i-1,1]))/sq(Delta))
 #endif // dimension == 2
 
-#define _rho_top() (rho.i >= 0 ? rho0 : rho_l(nl - 1))
-#define p_baro(eta,i) (- G*eta[i] + sigma_kappa(eta, i)/_rho_top())
+#define _rho_top() (rho0)
+#define _G_ht (rigid && G == 0. ? 1. [1,-2] : G)
+#define p_baro(eta,i) (- _G_ht*eta[i] + (rigid ? 0. [2,-2] : sigma_kappa(eta, i)/_rho_top()))
 #define a_baro(eta, i)						\
   (gmetric(i)*(p_baro (eta, i) - p_baro (eta, i - 1))/Delta)
+
+/**
+Evaluating `p_baro` into the intermediate cell-centered field `_pb_eta`
+factors the fourth-order Laplace-pressure operator into two strictly
+distance-1 ($[-1, +1]$) stages (`_pb_eta` and `a_baro_p`), with `s_baro`
+giving the exact cell-diagonal derivative $\mp\partial a_{\text{baro}}/\partial\eta_0$
+for red-black relaxation on CPU and GPU. */
+
+#define update_p_baro(eta) do {					\
+  boundary ({eta});						\
+  foreach()							\
+    _pb_eta[] = p_baro (eta, 0);				\
+  boundary ({_pb_eta});						\
+} while (0)
+
+#define update_p_baro_level(eta, lev) do {			\
+  foreach_level_or_leaf (lev)					\
+    _pb_eta[] = p_baro (eta, 0);				\
+  boundary_level ({_pb_eta}, lev);				\
+} while (0)
+
+#define a_baro_p(eta, i)					\
+  (gmetric(i)*(_pb_eta[i] - _pb_eta[(i) - 1])/Delta)
+
+#if dimension == 1
+# define s_baro(i)						\
+  ((gmetric(i)/Delta)*(_G_ht + (rigid ? 0. [1,-2] :		\
+    (2.*sigma_n[0] + sigma_n[2*(i) - 1])/(_rho_top()*sq(Delta)))))
+#else
+# define s_baro(i)						\
+  ((gmetric(i)/Delta)*(_G_ht + (rigid ? 0. [1,-2] :		\
+    (2.*(sigma_d.x[0] + sigma_d.y[0]) +				\
+     sigma_d.x[2*(i) - 1] - 0.4*sigma_d.y[2*(i) - 1])/		\
+    (1.4*_rho_top()*sq(Delta)))))
+#endif
 
 #include "hydro.h"
 
@@ -113,6 +151,7 @@ surface elevation at the beginning of the timestep. */
 event face_fields (i++)
 {
   sigma_n = new scalar;
+  _pb_eta = new scalar;
 #if dimension > 1
   scalar dx = new scalar, dy = new scalar;
   sigma_d.x = dx, sigma_d.y = dy;
@@ -163,7 +202,7 @@ event face_fields (i++)
     }
     if (H > dry) {
       double c = um/CFL +
-	sqrt((G + max(sigma[], sigma[-1])/(rho.i >= 0 ? rho0 : rho_l(nl - 1))*sq(pi/Delta))*
+	sqrt((G + max(sigma[], sigma[-1])/_rho_top()*sq(pi/Delta))*
 	     (hydrostatic ? H : Delta*tanh(H/Delta)))/CFL_H;
       double dt = min(cm[], cm[-1])*Delta/(c*fm.x[]);
       if (dt < dtmax)
@@ -176,7 +215,7 @@ event face_fields (i++)
 At the end of the timestep we delete the auxilliary fields. */
 
 event pressure (i++) {
-  delete ({sigma_n});
+  delete ({sigma_n, _pb_eta});
 #if dimension > 1
   delete ((scalar *){sigma_d});
 #endif  

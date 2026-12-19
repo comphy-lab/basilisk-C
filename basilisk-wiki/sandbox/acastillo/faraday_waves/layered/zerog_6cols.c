@@ -8,7 +8,7 @@ surface tension and viscous stress conditions.
 */
 
 #include "grid/multigrid1D.h"
-#include "acastillo/layered/hydro-tension.h"
+#include "acastillo/layered/hydro.h"
 #include "acastillo/layered/nh.h"
 #include "acastillo/layered/remap.h"
 #include "acastillo/layered/multi-phase-implicit.h"
@@ -58,7 +58,7 @@ int main()
   const double nu1_dim   = 4.1e-6 [0]; // LST kinematic viscosity [m^2/s]
   const double nu2_dim   = 20.0e-6 [0];// V20 kinematic viscosity [m^2/s]
   const double sig_dim   = 0.025 [0];  // interfacial tension [N/m]
-  const double kF_dim    = cbrt ((rho1_dim + rho2_dim)*sq(omega_dim/2.)/sig_dim);
+  const double kF_dim    = pow ((rho1_dim + rho2_dim)*sq(omega_dim/2.)/sig_dim, 1./3.);
   const double L_dim     = 4.*(2.*pi/kF_dim); // 4 Faraday wavelengths (~15.0 mm)
 
   L0 = 1. [1];
@@ -75,7 +75,7 @@ int main()
 
   TOLERANCE = 1e-5 [*];
   CFL_H = HUGE;
-  DT = 1. [0,1]/64.;
+  DT = 1. [0,1]/128.;
 
   // Disable gravity and the gravity-scaled breaking limiter in nh.h.
   G = 0. [1,-2];
@@ -94,9 +94,10 @@ int main()
     multi_sig[k] = (k < NIFACE) ? sig : 0. [3,-2];
   }
 
-  // Unforced top surface tension keeps the top boundary flat at G = 0.
-  const scalar sig_field[] = sig;
-  sigma = sig_field;
+  // Enforce a no-slip rigid upper lid.
+  rigid = true;
+  theta_H = 0.5;
+  lambda_t[] = {0.};
 
   run();
 }
@@ -199,7 +200,7 @@ event acceleration (i++)
         if (point.l < multi_l1[m])
           dp += dpm[m];
       if (dp != 0.)
-        ha.x[] += hf.x[]*dp/rho_l (point.l);
+        ha.x[] += hf.x[]*dp/face_rho (h, rho, 0);
     }
   }
   delete (zl), free (zl);
@@ -229,7 +230,7 @@ event logfile (t += 1. [0,1]/16.; t <= tend + 1e-9)
       zm[] = z;
     }
     foreach_layer()
-      ke += 0.5*rho_l (point.l)*h[]*(sq(u.x[]) + sq(w[]))*dv();
+      ke += 0.5*rho[]*h[]*(sq(u.x[]) + sq(w[]))*dv();
   }
   ke /= L0;
 

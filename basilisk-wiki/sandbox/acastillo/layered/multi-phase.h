@@ -8,9 +8,9 @@ a single non-Boussinesq multilayer column:
   with reference density `multi_rho[k]` and dynamic viscosity `multi_mu[k]`.
 * Internal interface $m \in \{0, \dots, M-2\}$ separates phase $m$ (below) from
   phase $m+1$ (above), with interfacial tension `multi_sig[m]`.
-* Compatible with local density/viscosity (`baroclinic.h`, `scalar rho`,
-  `scalar mu`): `multi_rho[k]` sets `rhol[l]` as the phase reference density
-  and `rho0 = multi_rho[n_phases - 1]`.
+* Compatible with local density/viscosity ([`baroclinic.h`](baroclinic.h),
+  `scalar rho`, `scalar mu`): allocates `nl`-layer `scalar rho` (and `scalar mu`
+  when any `multi_mu[k] > 0`) with `rho0 = multi_rho[n_phases - 1]`.
 */
 
 #ifndef MULTI_PHASE_H
@@ -21,23 +21,23 @@ a single non-Boussinesq multilayer column:
 #endif
 
 int n_phases = 2;
-double multi_rho[MULTI_MAX_PHASES] = {
-  1. [0], 1. [0], 1. [0], 1. [0], 1. [0], 1. [0], 1. [0], 1. [0]
-};
-double multi_mu[MULTI_MAX_PHASES]  = {0., 0., 0., 0., 0., 0., 0., 0.};
-double multi_sig[MULTI_MAX_PHASES] = {0., 0., 0., 0., 0., 0., 0., 0.};
-int multi_nl[MULTI_MAX_PHASES]     = {0, 0, 0, 0, 0, 0, 0, 0};
-int multi_l0[MULTI_MAX_PHASES]     = {0, 0, 0, 0, 0, 0, 0, 0};
-int multi_l1[MULTI_MAX_PHASES]     = {0, 0, 0, 0, 0, 0, 0, 0};
+double multi_rho[MULTI_MAX_PHASES] = {1. [0]};
+double multi_mu[MULTI_MAX_PHASES]  = {0.};
+double multi_sig[MULTI_MAX_PHASES] = {0.};
+int multi_nl[MULTI_MAX_PHASES]     = {0};
+int multi_l0[MULTI_MAX_PHASES]     = {0};
+int multi_l1[MULTI_MAX_PHASES]     = {0};
 static bool _multi_arrays_init = false;
+static bool _own_phase_id = false;
 
 /**
 ## Layer property setup
 
-Allocates and initializes the per-layer arrays `rhol`, `mul`, and `phase`
-(plus `beta` when [`remap.h`](remap.h) is active) and sets `rho0` to the top
-phase density `multi_rho[n_phases - 1]`. If `multi_nl` is left at zero, the
-`nl` layers are divided evenly across all `n_phases` phases. */
+Allocates and initializes the host phase-index array `phase` (plus `beta` when
+[`remap.h`](remap.h) is active) and populates the `nl`-layer `scalar rho`,
+`scalar mu` (when any phase is viscous), and `scalar phase_id` (when
+`n_phases > 1`), setting `rho0 = multi_rho[n_phases - 1]`. If `multi_nl` is
+left at zero, the `nl` layers are divided evenly across all `n_phases` phases. */
 
 static void _multi_setup_layers (void)
 {
@@ -56,16 +56,17 @@ static void _multi_setup_layers (void)
   else
     assert (sum_nl == nl);
 
-  free (rhol);  rhol  = malloc (nl*sizeof(double));
-  free (mul);   mul   = malloc (nl*sizeof(double));
   free (phase); phase = malloc (nl*sizeof(int));
 
+  bool any_mu = false;
   int l = 0;
   for (int k = 0; k < n_phases; k++) {
+    if (multi_rho[k] <= 0. [0])
+      multi_rho[k] = 1. [0];
+    if (multi_mu[k] > 0.)
+      any_mu = true;
     multi_l0[k] = l;
     for (int j = 0; j < multi_nl[k]; j++, l++) {
-      rhol[l]  = multi_rho[k];
-      mul[l]   = multi_mu[k];
       phase[l] = k;
 #ifdef REMAP_H
       if (beta)
@@ -75,6 +76,26 @@ static void _multi_setup_layers (void)
     multi_l1[k] = l;
   }
   rho0 = multi_rho[n_phases - 1];
+
+  init_local_rho (advect_rho = false);
+  if (any_mu)
+    init_local_mu (advect_mu = false);
+  if (n_phases > 1 && phase_id.i < 0) {
+    phase_id = new scalar[nl];
+    _own_phase_id = true;
+  }
+  for (int k = 0; k < n_phases; k++) {
+    double rk = multi_rho[k], mk = multi_mu[k];
+    int l0 = multi_l0[k], l1 = multi_l1[k];
+    foreach()
+      foreach_layer_range (l0, l1) {
+        rho[] = rk;
+        if (any_mu)
+          mu[] = mk;
+        if (phase_id.i >= 0)
+          phase_id[] = k;
+      }
+  }
   _multi_arrays_init = true;
 }
 
@@ -82,9 +103,12 @@ static void _multi_cleanup_layers (void)
 {
   if (!_multi_arrays_init)
     return;
-  free (rhol),  rhol  = NULL;
-  free (mul),   mul   = NULL;
   free (phase), phase = NULL;
+  if (_own_phase_id && phase_id.i >= 0) {
+    delete ({phase_id});
+    phase_id = (scalar){-1};
+    _own_phase_id = false;
+  }
   _multi_arrays_init = false;
 }
 
@@ -141,14 +165,24 @@ event face_fields (i++)
     double sigm = multi_sig[m];
     if (sigm > 0.) {
       double rsum = multi_rho[m] + multi_rho[m + 1];
-      foreach_face (reduction (min:dtmax)) {
-        double omega = sqrt (2.*pi*sigm/(rsum*cube(Delta)));
-        if (omega > 0.) {
-          double dt_cap = 0.5*min(cm[], cm[-1])/(omega*fm.x[]);
-          if (dt_cap < dtmax)
-            dtmax = dt_cap;
-        }
+      if (is_constant(cm) && is_constant(fm.x)) {
+	double Delta = L0/(1 << depth());
+	double omega = sqrt (2.*pi*sigm/(rsum*cube(Delta)));
+	if (omega > 0.) {
+	  double dt_cap = 0.5*constant(cm)/(omega*constant(fm.x));
+	  if (dt_cap < dtmax)
+	    dtmax = dt_cap;
+	}
       }
+      else
+	foreach_face (reduction (min:dtmax)) {
+	  double omega = sqrt (2.*pi*sigm/(rsum*cube(Delta)));
+	  if (omega > 0.) {
+	    double dt_cap = 0.5*min(cm[], cm[-1])/(omega*fm.x[]);
+	    if (dt_cap < dtmax)
+	      dtmax = dt_cap;
+	  }
+	}
     }
   }
 }
